@@ -36,12 +36,11 @@ function h(tag, props = {}, ...children) {
 }
 
 let toastTimer;
-function toast(text) {
-  // Une boîte de dialogue ouverte masque le reste de la page : on y place le message.
-  ($('dialog').open ? $('dialog') : document.body).append($('toast'));
-  $('toast').textContent = text;
+function toast(text, action) {
+  const hide = () => $('toast').replaceChildren();
+  $('toast').replaceChildren(text, ...(action ? [h('button', { onclick() { hide(); action[1](); } }, action[0])] : []));
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { $('toast').textContent = ''; }, 3500);
+  toastTimer = setTimeout(hide, action ? 7000 : 2500);
 }
 
 const byName = (a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' });
@@ -164,15 +163,27 @@ function subscribe() {
 // ---------- Affichage ----------
 function render() {
   if (!me()) return showWho();
-  const focused = document.activeElement?.dataset?.focus;
+  const active = document.activeElement;
+  // Ne pas effacer un nom de famille en cours de saisie.
+  if (state.tab === 'groupe' && active?.matches('.family-name')) return;
+  const focused = active?.dataset?.focus;
   $('tabs').hidden = false;
-  $('tabs').replaceChildren(...TABS.map(([id, icon, label]) => h('button', {
-    'aria-current': state.tab === id ? 'page' : null, 'data-focus': `tab-${id}`,
-    onclick() { state.tab = id; render(); scrollTo(0, 0); },
-  }, h('span', { 'aria-hidden': 'true' }, icon), label)));
-  const views = { courses: viewShopping, groupe: viewGroup, plats: viewSoon, menus: viewSoon };
-  $('app').replaceChildren(...views[state.tab]());
-  if (focused) document.querySelector(`[data-focus="${focused}"]`)?.focus({ preventScroll: true });
+  // Créés une seule fois : redessiner un bouton pendant qu'on le touche ferait perdre le clic.
+  if (!$('tabs').children.length) {
+    $('tabs').append(...TABS.map(([id, icon, label]) => h('button', {
+      'data-focus': `tab-${id}`,
+      onclick() { closeEditor(); state.tab = id; render(); scrollTo(0, 0); },
+    }, h('span', { 'aria-hidden': 'true' }, icon), label)));
+  }
+  TABS.forEach(([id], i) => {
+    if (state.tab === id) $('tabs').children[i].setAttribute('aria-current', 'page');
+    else $('tabs').children[i].removeAttribute('aria-current');
+  });
+  if (state.tab === 'courses') renderShopping();
+  else $('app').replaceChildren(...(state.tab === 'groupe' ? viewGroup() : viewSoon()));
+  if (focused && !document.activeElement?.dataset?.focus) {
+    document.querySelector(`[data-focus="${focused}"]`)?.focus({ preventScroll: true });
+  }
 }
 
 function showWho() {
@@ -190,7 +201,196 @@ function viewSoon() {
     h('p', { className: 'muted' }, menus ? 'Tu pourras y voir les repas, jour par jour.' : 'Tu pourras y proposer des plats et piocher des recettes.'))];
 }
 
-// ---------- Courses ----------
+// ---------- Rayon deviné d'après le nom ----------
+// Le premier rayon qui correspond l'emporte : l'ordre compte (« jus d'orange » avant « orange »).
+const AISLE_WORDS = [
+  ['Surgelés', 'surgele|surgelee|glace|sorbet|glacon'],
+  ['Hygiène et maison', 'papier|essuie tout|sopalin|mouchoir|serviette|savon|shampoing|dentifrice|lessive|eponge|liquide vaisselle|javel|sac poubelle|pile|bougie|allumette|aluminium|film alimentaire|couche'],
+  ['Épicerie sucrée', 'sucre|farine|chocolat|cacao|levure|vanille|miel|confiture|pate a tartiner|puree d amande|beurre de cacahuete|creme de marron|biscuit|gateau|bonbon|cereale|muesli|flocon|cafe|the|tisane|infusion|compote|sirop d erable|sirop d agave|poudre d amande|raisin sec|datte|speculoos|papillote'],
+  ['Épicerie salée', 'huile|vinaigre|sel|poivre|epice|cumin|curry|paprika|cannelle|moutarde|ketchup|mayonnaise|sauce|coulis|concentre|lait de coco|creme de coco|bouillon|riz|pate|spaghetti|lasagne|semoule|quinoa|boulgour|lentille|pois chiche|haricot rouge|haricot blanc|conserve|mais|chips|cacahuete|amande|noix|noisette|noix de cajou|pistache|olive|cornichon|capre|tortilla|cracker|proteine de soja'],
+  ['Boissons', 'eau|jus|biere|vin|champagne|cidre|limonade|sirop|soda|coca|cola|kombucha|rhum|vodka|gin|aperitif'],
+  ['Frais', 'lait|beurre|margarine|creme|yaourt|fromage|oeuf|tofu|tempeh|seitan|houmous|jambon|poulet|viande|lardon|saucisse|saumon|poisson|pate feuilletee|pate brisee|pate a pizza'],
+  ['Boulangerie', 'pain|baguette|brioche|croissant|galette|buche|blini'],
+  ['Fruits et légumes', 'oignon|ail|echalote|tomate|carotte|pomme|pomme de terre|patate|poire|banane|orange|clementine|mandarine|citron|raisin|kiwi|ananas|mangue|litchi|avocat|salade|laitue|mache|roquette|epinard|endive|concombre|courgette|aubergine|poivron|champignon|poireau|chou|brocoli|navet|panais|potiron|potimarron|butternut|courge|betterave|celeri|fenouil|radis|haricot|petit pois|persil|coriandre|basilic|menthe|thym|laurier|ciboulette|romarin|gingembre|fruit|legume|marron|grenade'],
+];
+const plain = (s) => s.toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const AISLE_RULES = AISLE_WORDS.map(([aisle, words]) =>
+  [aisle, new RegExp(`(^| )(${words.split('|').map((w) => w.split(' ').join('[sx]? ')).join('|')})[sx]?( |$)`)]);
+const FRESH_DOUGH = /^pates? (feuilletee|brisee|sablee|a pizza)s?( |$)/;
+
+function guessAisle(name) {
+  const text = plain(name);
+  const known = state.items.find((i) => plain(i.name) === text);
+  if (known) return known.aisle;
+  if (FRESH_DOUGH.test(text)) return 'Frais';
+  return AISLE_RULES.find(([, rule]) => rule.test(text))?.[0] ?? 'Autre';
+}
+
+// ---------- Champs communs à l'ajout et à la modification ----------
+const option = (value, label) => h('option', { value }, label);
+
+// Remplit un menu déroulant en gardant la valeur voulue, même inconnue.
+function setOptions(select, nodes, value) {
+  select.replaceChildren(...nodes);
+  select.value = value;
+  if (select.value !== value) { select.append(option(value, value)); select.value = value; }
+}
+const unitOptions = () => [option('', 'Unité'), ...UNITS.map((u) => option(u, u))];
+const aisleOptions = () => AISLES.map((a) => option(a, a));
+const assignOptions = () => [option('', 'Pour : à voir'),
+  h('optgroup', { label: 'Une famille' }, state.families.map((f) => option(`f:${f.id}`, f.name))),
+  h('optgroup', { label: 'Une personne' }, state.people.filter((p) => !p.is_child).sort(byName).map((p) => option(`p:${p.id}`, p.name)))];
+
+const assignValue = (i) => (i.assigned_person_id ? `p:${i.assigned_person_id}` : i.assigned_family_id ? `f:${i.assigned_family_id}` : '');
+function assignColumns(value) {
+  const id = value.slice(2) || null;
+  return { assigned_family_id: value[0] === 'f' ? id : null, assigned_person_id: value[0] === 'p' ? id : null };
+}
+
+// Renvoie null si vide, undefined si ce n'est pas un nombre.
+function parseQuantity(text) {
+  const t = text.trim().replace(',', '.');
+  if (!t) return null;
+  const n = Number(t);
+  return n >= 0 && n < 1e6 ? n : undefined;
+}
+const BAD_QUANTITY = 'La quantité doit être un nombre, par exemple 1,5.';
+
+function makeFields(prefix) {
+  const field = (tag, key, label, props = {}) => h(tag, { 'aria-label': label, 'data-focus': `${prefix}-${key}`, autocomplete: 'off', ...props });
+  return {
+    name: field('input', 'name', 'Article', { maxLength: 120, enterKeyHint: 'done' }),
+    qty: field('input', 'qty', 'Quantité', { inputMode: 'decimal', placeholder: 'Quantité', enterKeyHint: 'done' }),
+    unit: field('select', 'unit', 'Unité'),
+    aisle: field('select', 'aisle', 'Rayon'),
+    assign: field('select', 'assign', 'Qui s’en occupe ?'),
+  };
+}
+
+// ---------- Courses : ajout direct ----------
+function makeAddBar() {
+  const f = makeFields('add');
+  f.name.placeholder = 'Ajouter un article…';
+  let aisleChosen = false;
+  const details = h('div', { className: 'fields', hidden: true }, f.qty, f.unit, f.aisle, f.assign);
+  const reset = () => {
+    f.name.value = ''; f.qty.value = ''; f.unit.value = '';
+    aisleChosen = false; details.hidden = true;
+  };
+  f.name.addEventListener('input', () => {
+    details.hidden = !f.name.value.trim();
+    if (!aisleChosen) f.aisle.value = guessAisle(f.name.value);
+  });
+  f.aisle.addEventListener('change', () => { aisleChosen = true; });
+  setOptions(f.unit, unitOptions(), '');
+  setOptions(f.aisle, aisleOptions(), 'Autre');
+
+  const form = h('form', {
+    className: 'addbar', noValidate: true,
+    async onsubmit(e) {
+      e.preventDefault();
+      const name = f.name.value.trim();
+      const quantity = parseQuantity(f.qty.value);
+      if (!name) return f.name.focus();
+      if (quantity === undefined) { toast(BAD_QUANTITY); return f.qty.focus(); }
+      const typed = { qty: f.qty.value, unit: f.unit.value, aisle: f.aisle.value };
+      const row = { name, quantity, unit: typed.unit || null, aisle: typed.aisle, ...assignColumns(f.assign.value), added_by: me().id };
+      // Le champ se vide tout de suite : on peut enchaîner sans attendre.
+      reset();
+      f.name.focus();
+      try {
+        putItem(await ask(db.from('shopping_items').insert(row).select().single()));
+        render();
+        toast(`${name} : ajouté`);
+      } catch (err) {
+        if (!f.name.value) { // on rend la saisie pour pouvoir réessayer
+          f.name.value = name; f.qty.value = typed.qty; f.unit.value = typed.unit; f.aisle.value = typed.aisle;
+          aisleChosen = true; details.hidden = false;
+        }
+        failed(err);
+      }
+    },
+  }, h('div', { className: 'addline' }, f.name, h('button', { className: 'btn primary', 'aria-label': 'Ajouter' }, '+')), details);
+  const refreshAssign = () => {
+    if (document.activeElement === f.assign) return;
+    const known = [...state.families.map((x) => `f:${x.id}`), ...state.people.map((x) => `p:${x.id}`)];
+    setOptions(f.assign, assignOptions(), known.includes(f.assign.value) ? f.assign.value : '');
+  };
+  return { form, refreshAssign };
+}
+
+// ---------- Courses : modification sur place ----------
+// Pendant la modification, l'article garde sa place dans la liste (nom, rayon, coché mémorisés ici).
+let editor = null;
+
+function openEditor(item) {
+  closeEditor();
+  const f = makeFields('edit');
+  const check = h('input', { type: 'checkbox', onchange: () => toggle(current()) });
+  const info = h('p', { className: 'small muted' });
+  const id = item.id;
+  const current = () => state.items.find((i) => i.id === id);
+  const save = (change) => { const i = current(); if (i) patch(i, change); };
+
+  f.name.addEventListener('change', () => {
+    const name = f.name.value.trim();
+    if (name) save({ name }); else f.name.value = current()?.name ?? '';
+  });
+  f.qty.addEventListener('change', () => {
+    const quantity = parseQuantity(f.qty.value);
+    if (quantity === undefined) { toast(BAD_QUANTITY); f.qty.value = quantityInput(current()); } else save({ quantity });
+  });
+  f.unit.addEventListener('change', () => save({ unit: f.unit.value || null }));
+  f.aisle.addEventListener('change', () => save({ aisle: f.aisle.value }));
+  f.assign.addEventListener('change', () => save(assignColumns(f.assign.value)));
+
+  const el = h('li', {
+    className: 'editing',
+    onkeydown(e) {
+      if (e.key === 'Escape' || (e.key === 'Enter' && e.target.tagName === 'INPUT')) { e.preventDefault(); closeEditor(); render(); }
+    },
+  }, h('label', { className: 'check' }, check),
+  h('div', { className: 'editbox' }, f.name, h('div', { className: 'fields' }, f.qty, f.unit, f.aisle, f.assign), info,
+    h('div', { className: 'row' },
+      h('button', { className: 'link danger', onclick: () => remove(current()) }, 'Supprimer'),
+      h('button', { className: 'link', onclick() { closeEditor(); render(); } }, 'Replier'))));
+
+  editor = {
+    id, el, name: item.name, aisle: item.aisle, done: item.done,
+    // Affiche les changements faits ailleurs, sans toucher au champ en cours de saisie.
+    fill(i) {
+      const idle = (x) => document.activeElement !== x;
+      check.checked = i.done;
+      check.setAttribute('aria-label', `${i.name} acheté`);
+      info.textContent = itemInfo(i);
+      if (idle(f.name)) f.name.value = i.name;
+      if (idle(f.qty)) f.qty.value = quantityInput(i);
+      if (idle(f.unit)) setOptions(f.unit, unitOptions(), i.unit ?? '');
+      if (idle(f.aisle)) setOptions(f.aisle, aisleOptions(), i.aisle);
+      if (idle(f.assign)) setOptions(f.assign, assignOptions(), assignValue(i));
+    },
+  };
+  render();
+}
+
+function closeEditor() {
+  if (!editor) return;
+  // Quitter le champ en cours déclenche son enregistrement.
+  if (editor.el.contains(document.activeElement)) document.activeElement.blur();
+  editor = null;
+}
+
+// Toucher ailleurs referme l'article, une fois l'action du clic terminée.
+let editorAtClick = null;
+document.addEventListener('click', () => { editorAtClick = editor; }, true);
+document.addEventListener('click', (e) => {
+  const opened = editorAtClick;
+  if (opened && !opened.el.contains(e.target)) {
+    setTimeout(() => { if (editor === opened) { closeEditor(); render(); } });
+  }
+});
+
+// ---------- Courses : liste ----------
 function matches(item, filter) {
   const my = me();
   if (filter === 'family') return item.assigned_family_id === my.family_id || person(item.assigned_person_id)?.family_id === my.family_id;
@@ -200,149 +400,136 @@ function matches(item, filter) {
   return true;
 }
 
+const quantityInput = (item) => (item?.quantity == null ? '' : String(item.quantity).replace('.', ','));
 function quantityText({ quantity, unit }) {
   if (quantity == null) return '';
   const n = Number(quantity).toLocaleString('fr-FR', { maximumFractionDigits: 2 });
   if (!unit) return `× ${n}`;
   return `${n} ${unit}${quantity >= 2 && UNITS.includes(unit) && !NO_PLURAL.includes(unit) ? 's' : ''}`;
 }
+const itemInfo = (item) => [
+  person(item.added_by) && `Ajouté par ${person(item.added_by).name}`,
+  item.done && person(item.done_by) && `Coché par ${person(item.done_by).name}`,
+].filter(Boolean).join(' · ');
 
+// Une ligne n'est recréée que si son contenu a changé.
 function itemRow(item) {
   const who = person(item.assigned_person_id)?.name ?? family(item.assigned_family_id)?.name;
-  const meta = [
-    person(item.added_by) && `Ajouté par ${person(item.added_by).name}`,
-    item.done && person(item.done_by) && `Coché par ${person(item.done_by).name}`,
-  ].filter(Boolean).join(' · ');
-  return h('li', { className: item.done ? 'done' : '' },
+  const info = itemInfo(item);
+  const content = JSON.stringify([item, who, info]);
+  const kept = shop.rows.get(item.id);
+  if (kept?.content === content) return kept.el;
+  const el = h('li', { className: item.done ? 'done' : '' },
     h('label', { className: 'check' }, h('input', {
       type: 'checkbox', checked: item.done, 'aria-label': `${item.name} acheté`,
       'data-focus': `check-${item.id}`, onchange: () => toggle(item),
     })),
-    h('button', { className: 'item', 'data-focus': `item-${item.id}`, onclick: () => openItem(item) },
+    h('button', { className: 'item', 'aria-expanded': 'false', 'data-focus': `item-${item.id}`, onclick: () => openEditor(item) },
       h('span', { className: 'name' }, item.name), ' ', h('span', { className: 'qty' }, quantityText(item)),
       h('span', { className: 'meta' }, who ? h('span', { className: 'tag' }, `Pour ${who}`) : 'Non attribué'),
-      meta && h('span', { className: 'meta' }, meta)));
+      info && h('span', { className: 'meta' }, info)));
+  shop.rows.set(item.id, { content, el });
+  return el;
 }
 
-function viewShopping() {
-  const shown = state.items.filter((i) => matches(i, state.filter)).sort(byName);
-  const todo = shown.filter((i) => !i.done);
-  const done = shown.filter((i) => i.done);
-  const rank = (a) => (AISLES.includes(a) ? AISLES.indexOf(a) : AISLES.length - 1.5);
-  const aisles = [...new Set(todo.map((i) => i.aisle))].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, 'fr'));
-  const section = (title, list) => h('section', {}, h('h2', {}, title), h('ul', { className: 'items' }, list.map(itemRow)));
+// Met à jour les enfants sans déplacer ceux qui restent, pour ne pas fermer le clavier.
+function sync(parent, nodes) {
+  for (const n of [...parent.childNodes]) if (!nodes.includes(n)) n.remove();
+  nodes.forEach((n, i) => { if (parent.childNodes[i] !== n) parent.insertBefore(n, parent.childNodes[i] ?? null); });
+}
+
+let shop = null;
+function renderShopping() {
+  shop ??= {
+    bar: makeAddBar(), sections: new Map(),
+    count: h('p', { className: 'muted' }), list: h('div'), fact: h('div'),
+    chips: h('div', { className: 'chips', role: 'group', 'aria-label': 'Filtrer la liste' }, FILTERS.map(([id, label]) =>
+      h('button', { className: 'chip', 'data-focus': `filter-${id}`, onclick() { state.filter = id; render(); } }, label))),
+    rows: new Map(), shownFact: null,
+  };
+  if (!shop.list.isConnected) {
+    $('app').replaceChildren(h('h1', {}, 'Courses'), shop.count, shop.bar.form, shop.chips, shop.list, shop.fact);
+  }
+  shop.bar.refreshAssign();
+
   const left = state.items.filter((i) => !i.done).length;
-  return [
-    h('h1', {}, 'Courses'),
-    h('p', { className: 'muted' }, left ? `${left} article${left > 1 ? 's' : ''} à acheter` : 'Rien à acheter pour l’instant'),
-    h('div', { className: 'chips', role: 'group', 'aria-label': 'Filtrer la liste' }, FILTERS.map(([id, label]) =>
-      h('button', { className: 'chip', 'aria-pressed': String(state.filter === id), 'data-focus': `filter-${id}`,
-        onclick() { state.filter = id; render(); } }, label))),
-    ...aisles.map((a) => section(a, todo.filter((i) => i.aisle === a))),
-    done.length > 0 && section(`Déjà pris (${done.length})`, done),
-    !shown.length && h('p', { className: 'card center muted', style: 'margin-top:1rem' },
-      state.items.length ? 'Aucun article avec ce filtre.' : 'La liste est vide. Ajoute le premier article !'),
-    viewFact(),
-    h('button', { className: 'fab', 'data-focus': 'add', onclick: () => openItem() }, '+ Ajouter'),
-  ].filter(Boolean);
+  shop.count.textContent = left ? `${left} article${left > 1 ? 's' : ''} à acheter` : 'Rien à acheter pour l’instant';
+  FILTERS.forEach(([id], i) => shop.chips.children[i].setAttribute('aria-pressed', String(state.filter === id)));
+
+  const edited = editor && state.items.find((i) => i.id === editor.id);
+  if (editor && !edited) { editor = null; toast('Cet article vient d’être supprimé.'); }
+  if (edited) editor.fill(edited);
+
+  // « place » : où ranger l'article ; figé tant qu'il est ouvert.
+  const rows = state.items.filter((i) => i === edited || matches(i, state.filter))
+    .map((item) => ({ item, place: item === edited ? editor : item }))
+    .sort((a, b) => byName(a.place, b.place));
+  const rank = (a) => (AISLES.includes(a) ? AISLES.indexOf(a) : AISLES.length - 1.5);
+  const todo = rows.filter((r) => !r.place.done);
+  const done = rows.filter((r) => r.place.done);
+  const aisles = [...new Set(todo.map((r) => r.place.aisle))].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, 'fr'));
+
+  const section = (key, title, list) => {
+    if (!shop.sections.has(key)) {
+      const s = { title: h('h2'), ul: h('ul', { className: 'items' }) };
+      s.el = h('section', {}, s.title, s.ul);
+      shop.sections.set(key, s);
+    }
+    const s = shop.sections.get(key);
+    s.title.textContent = title;
+    sync(s.ul, list.map((r) => (r.item === edited ? editor.el : itemRow(r.item))));
+    return s.el;
+  };
+  const nodes = aisles.map((a) => section(`rayon:${a}`, a, todo.filter((r) => r.place.aisle === a)));
+  if (done.length) nodes.push(section('done', `Déjà pris (${done.length})`, done));
+  if (!rows.length) {
+    nodes.push(h('p', { className: 'card center muted empty' },
+      state.items.length ? 'Aucun article avec ce filtre.' : 'La liste est vide. Ajoute le premier article !'));
+  }
+  sync(shop.list, nodes);
+  if (shop.shownFact !== state.fact) {
+    shop.shownFact = state.fact;
+    shop.fact.replaceChildren(viewFact());
+  }
 }
 
-async function toggle(item) {
-  const change = { done: !item.done, done_by: item.done ? null : me().id };
+// Enregistre un changement : affiché tout de suite, annulé si l'envoi échoue.
+async function patch(item, change) {
   putItem({ ...item, ...change });
   render();
   try {
     const row = await ask(db.from('shopping_items').update(change).eq('id', item.id).select().maybeSingle());
     if (row) putItem(row); else { dropItem(item.id); toast('Cet article vient d’être supprimé.'); }
   } catch (error) {
-    const current = state.items.find((x) => x.id === item.id);
-    if (current && current.updated_at === item.updated_at) putItem(item); // retour en arrière
+    const now = state.items.find((x) => x.id === item.id);
+    if (now && now.updated_at === item.updated_at) {
+      putItem({ ...now, ...Object.fromEntries(Object.keys(change).map((k) => [k, item[k]])) });
+    }
     failed(error);
   }
   render();
 }
+const toggle = (item) => patch(item, { done: !item.done, done_by: item.done ? null : me().id });
 
-function openItem(item) {
-  const option = (value, label, selected) => h('option', { value, selected: value === selected }, label);
-  const withCurrent = (list, value) => (value && !list.includes(value) ? [...list, value] : list);
-  const assigned = item?.assigned_person_id ? `p:${item.assigned_person_id}` : item?.assigned_family_id ? `f:${item.assigned_family_id}` : '';
-  const name = h('input', { id: 'f-name', required: true, maxLength: 120, autocomplete: 'off', value: item?.name ?? '' });
-  const qty = h('input', { id: 'f-qty', inputMode: 'decimal', autocomplete: 'off', value: item?.quantity != null ? String(item.quantity).replace('.', ',') : '' });
-  const unit = h('select', { id: 'f-unit' }, option('', 'Aucune', item?.unit ?? ''),
-    withCurrent(UNITS, item?.unit).map((u) => option(u, u, item?.unit)));
-  const aisle = h('select', { id: 'f-aisle' }, withCurrent(AISLES, item?.aisle).map((a) => option(a, a, item?.aisle ?? store.get('lastAisle', 'Autre'))));
-  const assign = h('select', { id: 'f-assign' }, option('', 'Personne pour l’instant', assigned),
-    h('optgroup', { label: 'Une famille' }, state.families.map((f) => option(`f:${f.id}`, f.name, assigned))),
-    h('optgroup', { label: 'Une personne' }, state.people.filter((p) => !p.is_child).sort(byName).map((p) => option(`p:${p.id}`, p.name, assigned))));
-  const error = h('p', { className: 'error', role: 'alert' });
-  const busy = (on) => form.querySelectorAll('button').forEach((b) => { b.disabled = on; });
-
-  async function save(e) {
-    e.preventDefault();
-    const again = e.submitter?.value === 'again';
-    const text = qty.value.trim().replace(',', '.');
-    const quantity = text === '' ? null : Number(text);
-    if (!name.value.trim()) { error.textContent = 'Indique le nom de l’article.'; return name.focus(); }
-    if (quantity !== null && !(quantity >= 0 && quantity < 1e6)) { error.textContent = 'La quantité doit être un nombre, par exemple 1,5.'; return qty.focus(); }
-    error.textContent = '';
-    const [kind, id] = assign.value.split(':');
-    const row = {
-      name: name.value.trim(), quantity, unit: unit.value || null, aisle: aisle.value,
-      assigned_family_id: kind === 'f' ? id : null, assigned_person_id: kind === 'p' ? id : null,
-    };
-    busy(true);
-    try {
-      const table = db.from('shopping_items');
-      const saved = await ask(item
-        ? table.update(row).eq('id', item.id).select().maybeSingle()
-        : table.insert({ ...row, added_by: me().id }).select().single());
-      if (saved) putItem(saved); else dropItem(item.id);
-      if (!item) store.set('lastAisle', row.aisle);
-      render();
-      if (again) {
-        name.value = ''; qty.value = ''; unit.value = '';
-        name.focus();
-      } else $('dialog').close();
-      toast(!saved ? 'Cet article vient d’être supprimé.' : item ? 'Article modifié' : `${saved.name} : ajouté`);
-    } catch (err) { failed(err); }
-    busy(false);
+async function remove(item) {
+  editor = null;
+  if (!item) return render();
+  dropItem(item.id);
+  render();
+  try {
+    await ask(db.from('shopping_items').delete().eq('id', item.id));
+    toast(`${item.name} : supprimé`, ['Annuler', async () => {
+      try {
+        putItem(await ask(db.from('shopping_items').insert(item).select().single()));
+        render();
+      } catch (error) { failed(error); }
+    }]);
+  } catch (error) {
+    putItem(item);
+    render();
+    failed(error);
   }
-  async function remove() {
-    if (!confirm(`Supprimer « ${item.name} » de la liste ?`)) return;
-    busy(true);
-    try {
-      await ask(db.from('shopping_items').delete().eq('id', item.id));
-      dropItem(item.id);
-      render();
-      $('dialog').close();
-      toast('Article supprimé');
-    } catch (err) { failed(err); }
-    busy(false);
-  }
-  const form = h('form', { onsubmit: save, noValidate: true },
-    h('h2', { id: 'dialog-title' }, item ? 'Modifier l’article' : 'Ajouter un article'),
-    h('label', { htmlFor: 'f-name' }, 'Article'), name,
-    h('div', { className: 'cols' },
-      h('div', {}, h('label', { htmlFor: 'f-qty' }, 'Quantité'), qty),
-      h('div', {}, h('label', { htmlFor: 'f-unit' }, 'Unité'), unit)),
-    h('label', { htmlFor: 'f-aisle' }, 'Rayon'), aisle,
-    h('label', { htmlFor: 'f-assign' }, 'Qui s’en occupe ?'), assign, error,
-    h('div', { className: 'stack' },
-      h('button', { className: 'btn primary' }, item ? 'Enregistrer' : 'Ajouter'),
-      !item && h('button', { className: 'btn', value: 'again' }, 'Ajouter, puis en saisir un autre'),
-      item && h('button', { className: 'btn danger', type: 'button', onclick: remove }, 'Supprimer'),
-      h('button', { className: 'btn', type: 'button', onclick: () => $('dialog').close() }, 'Annuler')));
-  openDialog(form);
-  if (!item) name.focus();
 }
-
-function openDialog(form) {
-  $('dialog').setAttribute('aria-labelledby', 'dialog-title');
-  $('dialog').replaceChildren(form);
-  $('dialog').showModal();
-}
-// Avant la fermeture, le message revient dans la page pour rester visible.
-$('dialog').addEventListener('close', () => document.body.append($('toast')));
 
 // ---------- Anecdotes ----------
 // Tirage sans répétition : on ne recommence qu'une fois toutes les anecdotes vues.
@@ -372,38 +559,29 @@ function viewGroup() {
     h('h1', {}, 'Groupe'),
     h('div', { className: 'card row' }, h('span', {}, 'Tu es ', h('strong', {}, me().name)),
       h('button', { className: 'link', onclick() { store.set('personId', null); state.tab = 'courses'; render(); } }, 'Changer')),
+    h('p', { className: 'muted small' }, 'Touche un nom de famille pour le changer.'),
     ...state.families.map((f) => h('section', { className: 'card' },
-      h('div', { className: 'row' }, h('strong', {}, f.name),
-        h('button', { className: 'link', 'aria-label': `Renommer ${f.name}`, 'data-focus': `family-${f.id}`, onclick: () => openFamily(f) }, 'Renommer')),
+      h('input', {
+        className: 'family-name', 'aria-label': `Nom de la famille : ${f.name}`, maxLength: 60, autocomplete: 'off',
+        enterKeyHint: 'done', value: f.name,
+        onkeydown(e) { if (e.key === 'Enter') e.target.blur(); },
+        onchange: (e) => renameFamily(f, e.target),
+      }),
       h('p', {}, state.people.filter((p) => p.family_id === f.id)
         .sort((a, b) => a.is_child - b.is_child || byName(a, b))
         .map((p) => p.name + (p.is_child ? ' (enfant)' : '')).join(', ')))),
   ];
 }
 
-function openFamily(f) {
-  const input = h('input', { id: 'f-family', maxLength: 60, autocomplete: 'off', value: f.name });
-  const error = h('p', { className: 'error', role: 'alert' });
-  const button = h('button', { className: 'btn primary' }, 'Enregistrer');
-  openDialog(h('form', {
-    noValidate: true,
-    async onsubmit(e) {
-      e.preventDefault();
-      const name = input.value.trim();
-      if (!name) { error.textContent = 'Indique un nom.'; return; }
-      button.disabled = true;
-      try {
-        await ask(db.from('families').update({ name }).eq('id', f.id));
-        await load();
-        render();
-        $('dialog').close();
-        toast('Famille renommée');
-      } catch (err) { failed(err); }
-      button.disabled = false;
-    },
-  }, h('h2', { id: 'dialog-title' }, 'Renommer la famille'), h('label', { htmlFor: 'f-family' }, 'Nom'), input, error,
-  h('div', { className: 'stack' }, button, h('button', { className: 'btn', type: 'button', onclick: () => $('dialog').close() }, 'Annuler'))));
-  input.select();
+async function renameFamily(f, input) {
+  const name = input.value.trim();
+  if (!name || name === f.name) { input.value = f.name; return; }
+  try {
+    await ask(db.from('families').update({ name }).eq('id', f.id));
+    f.name = name;
+    toast('Nom enregistré');
+    await refresh();
+  } catch (error) { input.value = f.name; failed(error); }
 }
 
 start();
