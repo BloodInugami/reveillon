@@ -186,3 +186,10 @@ h3 { font-size: 1rem; margin: 0 0 .6rem; }
 .faq summary { min-height: 48px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
 .faq details p { margin: 0 0 1rem; }
 .export { display: block; min-height: 44px; margin: .4rem 0 -.5rem; padding: 0; }
+.team-title { margin: 0 0 .3rem; font-size: 1rem; }
+.mine { border-color: var(--accent); }
+.meal-editor summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
+.meal-line { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr) 40px; gap: .4rem; align-items: center; }
+.meal-line input { margin: 0; }
+.meal-add { display: grid; gap: .5rem; margin-top: .5rem; }
+.meal-add .row > select { flex: 1; min-width: 0; }

@@ -161,7 +161,7 @@ async function enter() {
   await load();
   subscribe();
   if (!state.recipes.length) {
-    try { state.recipes = await (await fetch('recettes.json?v=10')).json(); } catch (error) { console.error(error); }
+    try { state.recipes = await (await fetch('recettes.json?v=11')).json(); } catch (error) { console.error(error); }
   }
   if (!state.facts.length) {
     try {
@@ -185,9 +185,70 @@ async function load() {
     ask(db.from('settings').select('*').maybeSingle()),
   ]);
   Object.assign(state, { families, people, items, meals, dishes, ingredients, links, settings });
+  applyPending();
 }
 async function refresh() {
-  try { await load(); render(); } catch (error) { console.error(error); }
+  try { await flush(); await load(); render(); } catch (error) { console.error(error); }
+}
+
+// ---------- Hors ligne ----------
+// Sans réseau, les changements de la liste de courses attendent sur le téléphone, puis partent au retour du réseau.
+let pending = store.get('pending', []);
+let connected = false; // temps réel branché
+const networkError = (error) => !navigator.onLine || /fetch|network|load failed/i.test(error?.message ?? '');
+function queue(op) {
+  const before = pending.find((p) => p.id === op.id);
+  if (op.kind === 'update' && before && before.kind !== 'delete') Object.assign(before.kind === 'insert' ? before.row : before.change, op.change);
+  else if (op.kind === 'delete' && before?.kind === 'insert') pending = pending.filter((p) => p.id !== op.id);
+  else {
+    if (op.kind === 'delete') pending = pending.filter((p) => p.id !== op.id);
+    pending.push(op);
+  }
+  store.set('pending', pending);
+  banner();
+}
+const waiting = (id) => pending.some((p) => p.id === id);
+function applyPending() {
+  for (const p of pending) {
+    const now = state.items.find((i) => i.id === p.id);
+    if (p.kind === 'delete') dropItem(p.id);
+    else if (p.kind === 'insert' && !now) state.items.push(localItem(p.row));
+    else if (now) Object.assign(now, p.kind === 'insert' ? p.row : p.change);
+  }
+}
+function localItem(row) {
+  const now = new Date().toISOString();
+  return { done: false, done_by: null, created_at: now, updated_at: now, ...row };
+}
+let flushing = false;
+async function flush() {
+  if (flushing || !pending.length || !navigator.onLine) return;
+  flushing = true;
+  let sent = 0;
+  try {
+    while (pending.length) {
+      const p = pending[0];
+      try {
+        if (p.kind === 'insert') await ask(db.from('shopping_items').upsert(p.row));
+        else if (p.kind === 'update') await ask(db.from('shopping_items').update(p.change).eq('id', p.id));
+        else await ask(db.from('shopping_items').delete().eq('id', p.id));
+        sent += 1;
+      } catch (error) {
+        if (networkError(error)) break;
+        console.error(error); // refusé par la base : on n'insiste pas
+      }
+      pending = pending.slice(1);
+      store.set('pending', pending);
+    }
+  } finally { flushing = false; banner(); }
+  if (sent && !pending.length) toast(`Réseau revenu : ${sent} changement${sent > 1 ? 's' : ''} envoyé${sent > 1 ? 's' : ''}.`);
+}
+function banner() {
+  const n = pending.length;
+  $('offline').hidden = connected && navigator.onLine && !n;
+  $('offline').textContent = n
+    ? `Pas de réseau : ${n} changement${n > 1 ? 's' : ''} en attente, envoi dès son retour.`
+    : 'Connexion perdue, nouvelle tentative…';
 }
 
 // Garde la version la plus récente d'un article.
@@ -223,11 +284,13 @@ function subscribe() {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'families' }, refresh)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'people' }, refresh)
     .subscribe((status) => {
-      $('offline').hidden = status === 'SUBSCRIBED';
+      connected = status === 'SUBSCRIBED';
+      banner();
       if (status === 'SUBSCRIBED') refresh(); // rattrape ce qui a changé pendant une coupure
     });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
   addEventListener('online', refresh);
+  addEventListener('offline', banner);
 }
 
 // ---------- Affichage ----------
@@ -270,7 +333,7 @@ function render() {
 let gameFrame = null;
 function showGame(open) {
   if (open && !gameFrame) {
-    gameFrame = h('iframe', { id: 'game', src: 'calzone.html?v=10', title: 'Calzone mania' });
+    gameFrame = h('iframe', { id: 'game', src: 'calzone.html?v=11', title: 'Calzone mania' });
     document.body.append(gameFrame);
   }
   if (gameFrame) gameFrame.hidden = !open;
@@ -321,6 +384,7 @@ function totemPicker(teamId, current, onpick) {
   }, h('span', { className: 'totem-icon', 'aria-hidden': 'true' }, icon), label)));
 }
 async function saveTotem(f, totem) {
+  if (f.id !== me()?.family_id) return false;
   try {
     await ask(db.from('families').update({ totem }).eq('id', f.id));
     await refresh();
@@ -541,15 +605,22 @@ function makeAddBar() {
       if (!name) return f.name.focus();
       if (quantity === undefined) { toast(BAD_QUANTITY); return f.qty.focus(); }
       const typed = { qty: f.qty.value, unit: f.unit.value, aisle: f.aisle.value };
-      const row = { name, quantity, unit: typed.unit || null, aisle: typed.aisle, ...assignColumns(f.assign.value), added_by: me().id };
+      const row = { id: crypto.randomUUID(), name, quantity, unit: typed.unit || null, aisle: typed.aisle, ...assignColumns(f.assign.value), added_by: me().id };
       // Le champ se vide tout de suite : on peut enchaîner sans attendre.
       reset();
       f.name.focus();
       try {
+        if (!navigator.onLine) throw new TypeError('hors ligne');
         putItem(await ask(db.from('shopping_items').insert(row).select().single()));
         render();
         toast(`${name} : ajouté`);
       } catch (err) {
+        if (networkError(err)) {
+          putItem(localItem(row));
+          queue({ kind: 'insert', id: row.id, row });
+          render();
+          return toast(`${name} : ajouté, envoi au retour du réseau`);
+        }
         if (!f.name.value) { // on rend la saisie pour pouvoir réessayer
           f.name.value = name; f.qty.value = typed.qty; f.unit.value = typed.unit; f.aisle.value = typed.aisle;
           aisleChosen = true; details.hidden = false;
@@ -779,10 +850,12 @@ async function exportList() {
 async function patch(item, change) {
   putItem({ ...item, ...change });
   render();
+  if (!navigator.onLine || waiting(item.id)) return queue({ kind: 'update', id: item.id, change });
   try {
     const row = await ask(db.from('shopping_items').update(change).eq('id', item.id).select().maybeSingle());
     if (row) putItem(row); else { dropItem(item.id); toast('Cet article vient d’être supprimé.'); }
   } catch (error) {
+    if (networkError(error)) return queue({ kind: 'update', id: item.id, change });
     const now = state.items.find((x) => x.id === item.id);
     if (now && now.updated_at === item.updated_at) {
       putItem({ ...now, ...Object.fromEntries(Object.keys(change).map((k) => [k, item[k]])) });
@@ -799,6 +872,8 @@ async function remove(item) {
   const links = state.links.filter((l) => l.item_id === item.id);
   dropItem(item.id);
   render();
+  const later = () => { queue({ kind: 'delete', id: item.id }); toast(`${item.name} : supprimé`); };
+  if (!navigator.onLine || waiting(item.id)) return later();
   try {
     await ask(db.from('shopping_items').delete().eq('id', item.id));
     toast(`${item.name} : supprimé`, ['Annuler', async () => {
@@ -809,6 +884,7 @@ async function remove(item) {
       } catch (error) { failed(error); }
     }]);
   } catch (error) {
+    if (networkError(error)) return later();
     putItem(item);
     render();
     failed(error);
@@ -1059,7 +1135,74 @@ function renderDishes() {
 }
 
 const SLOT_CATEGORY = { apéro: 'apéro' };
-const menuView = { list: h('div'), days: new Map(), meals: new Map(), waiting: null };
+const menuView = { list: h('div'), days: new Map(), meals: new Map(), waiting: null, editor: null };
+const MEAL_SLOTS = ['petit-déjeuner', 'déjeuner', 'apéro', 'dîner'];
+const holidayDates = () => [...new Set(['2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03', ...state.meals.map((m) => m.date)])].sort();
+
+// Ajouter, renommer ou retirer un repas. Les plats d'un repas retiré reviennent « à placer ».
+function mealEditor() {
+  const v = menuView;
+  if (!v.editor) {
+    v.editor = { body: h('div', { className: 'stack' }) };
+    v.editor.el = h('details', { className: 'card meal-editor' }, h('summary', {}, '✏️ Modifier les repas'), v.editor.body);
+  }
+  if (v.editor.el.contains(document.activeElement) && document.activeElement !== v.editor.el.firstChild) return v.editor.el;
+  const date = h('select', { 'aria-label': 'Jour du repas' });
+  setOptions(date, holidayDates().map((d) => option(d, dayName(d, { weekday: 'long', day: 'numeric', month: 'short' }))), holidayDates()[0]);
+  const slot = h('select', { 'aria-label': 'Repas' });
+  setOptions(slot, MEAL_SLOTS.map((x) => option(x, capital(x))), 'dîner');
+  const label = h('input', { placeholder: 'Nom (facultatif)', maxLength: 60, autocomplete: 'off', 'aria-label': 'Nom du repas' });
+  v.editor.body.replaceChildren(
+    h('p', { className: 'small muted' }, 'Renomme un repas (par exemple « Dîner du réveillon »), retire-le, ou ajoute-en un.'),
+    ...sortedMeals().map((m) => h('div', { className: 'meal-line' },
+      h('span', { className: 'small' }, dayName(m.date, { weekday: 'short', day: 'numeric', month: 'short' })),
+      h('input', {
+        className: 'meal-label', value: m.label ?? '', placeholder: capital(m.slot), maxLength: 60, autocomplete: 'off',
+        'aria-label': `Nom du repas : ${mealName(m)}, ${dayName(m.date)}`, enterKeyHint: 'done',
+        onkeydown(e) { if (e.key === 'Enter') e.target.blur(); },
+        onchange: (e) => renameMeal(m, e.target),
+      }),
+      h('button', { className: 'link danger', 'aria-label': `Retirer le repas : ${mealName(m)}, ${dayName(m.date)}`, onclick: () => removeMeal(m) }, '✕'))),
+    h('form', {
+      className: 'meal-add', noValidate: true,
+      async onsubmit(e) {
+        e.preventDefault();
+        const row = { date: date.value, slot: slot.value, label: label.value.trim() || null };
+        try {
+          state.meals.push(await ask(db.from('meals').insert(row).select().single()));
+          toast(`${row.label ?? capital(row.slot)} : repas ajouté`);
+          render();
+        } catch (error) { failed(error); }
+      },
+    }, h('strong', {}, 'Ajouter un repas'), h('div', { className: 'row' }, date, slot), label, h('button', { className: 'btn wide' }, 'Ajouter le repas')));
+  return v.editor.el;
+}
+async function renameMeal(m, input) {
+  const label = input.value.trim() || null;
+  if (label === m.label) return;
+  try {
+    await ask(db.from('meals').update({ label }).eq('id', m.id));
+    m.label = label;
+    toast('Repas renommé');
+    render();
+  } catch (error) { input.value = m.label ?? ''; failed(error); }
+}
+async function removeMeal(m) {
+  const dishes = state.dishes.filter((d) => d.meal_id === m.id);
+  try {
+    await ask(db.from('meals').delete().eq('id', m.id));
+    state.meals = state.meals.filter((x) => x.id !== m.id);
+    dishes.forEach((d) => putDish({ ...d, meal_id: null }));
+    render();
+    toast(`${mealName(m)} : repas retiré${dishes.length ? ', ses plats sont à placer' : ''}`, ['Annuler', async () => {
+      try {
+        state.meals.push(await ask(db.from('meals').insert(m).select().single()));
+        for (const d of dishes) putDish(await ask(db.from('dishes').update({ meal_id: m.id }).eq('id', d.id).select().single()));
+        render();
+      } catch (error) { failed(error); }
+    }]);
+  } catch (error) { failed(error); }
+}
 function renderMenus() {
   const v = menuView;
   if (!v.list.isConnected) {
@@ -1093,7 +1236,7 @@ function renderMenus() {
     sync(day, [day.firstChild, ...cards]);
     return day;
   });
-  sync(v.list, [...(waiting.length ? [v.waiting.el] : []), ...days]);
+  sync(v.list, [...(waiting.length ? [v.waiting.el] : []), ...days, mealEditor()]);
 }
 
 // ---------- Anecdotes ----------
@@ -1128,8 +1271,13 @@ function viewGroup() {
     store.get('code', null) && h('div', { className: 'card' }, h('strong', {}, 'Inviter quelqu’un'),
       h('p', { className: 'small muted' }, 'Le lien contient le code : envoie-le seulement au groupe.'),
       h('button', { className: 'btn wide', onclick: shareInvite }, 'Partager le lien d’invitation')),
-    h('p', { className: 'muted small' }, 'Touche un nom d’équipe pour le changer.'),
-    ...state.families.map((f) => h('section', { className: 'card' },
+    h('p', { className: 'muted small' }, 'Tu peux changer le nom et l’animal de ton équipe. Ceux des autres équipes, c’est à elles de les choisir.'),
+    ...[...state.families].sort((a, b) => (b.id === me().family_id) - (a.id === me().family_id)).map((f) => f.id !== me().family_id
+      ? h('section', { className: 'card' },
+        h('h2', { className: 'team-title' }, teamName(f)),
+        h('p', {}, membersText(f)))
+      : h('section', { className: 'card mine' },
+      h('p', { className: 'small muted' }, 'Ton équipe'),
       totemsReady() && h('button', {
         className: 'totem-current', 'aria-expanded': String(state.openTotem === f.id),
         onclick() { state.openTotem = state.openTotem === f.id ? null : f.id; render(); },
@@ -1141,11 +1289,12 @@ function viewGroup() {
         onkeydown(e) { if (e.key === 'Enter') e.target.blur(); },
         onchange: (e) => renameFamily(f, e.target),
       }),
-      h('p', {}, state.people.filter((p) => p.family_id === f.id)
-        .sort((a, b) => a.is_child - b.is_child || byName(a, b))
-        .map((p) => p.name + (p.is_child ? ' (enfant)' : '')).join(', ')))),
+      h('p', {}, membersText(f)))),
   ];
 }
+const membersText = (f) => state.people.filter((p) => p.family_id === f.id)
+  .sort((a, b) => a.is_child - b.is_child || byName(a, b))
+  .map((p) => p.name + (p.is_child ? ' (enfant)' : '')).join(', ');
 
 function childSelect() {
   const select = h('select', {
@@ -1180,7 +1329,7 @@ const FAQ = [
   ['Combien de portions sont prévues ?', 'Tout le groupe par défaut, un enfant comptant pour une demi-portion. Tu peux changer le nombre de portions dans chaque plat, et la part des enfants dans l’onglet Équipes.'],
   ['Je me suis trompé de prénom.', 'Onglet Équipes, puis « Changer », à côté de ton prénom.'],
   ['Comment inviter quelqu’un ?', 'Onglet Équipes, puis « Partager le lien d’invitation ». Le lien contient le code : envoie-le seulement au groupe.'],
-  ['Et sans réseau ?', 'Le site a besoin d’internet. Si la connexion saute, un bandeau rouge s’affiche et tout se remet à jour au retour du réseau.'],
+  ['Et sans réseau, au supermarché ?', 'Dans les Courses, tu peux continuer à ajouter, cocher, modifier ou supprimer des articles : un bandeau rouge compte ce qui attend, et tout part dès que le réseau revient. Garde simplement la page ouverte. Les plats et les menus, eux, ont besoin d’internet.'],
   ['Comment marche Calzone mania ?', 'Touche le calzone pour en plier un, puis recrute une équipe qui plie à ta place, même quand tu n’es pas là. Le classement compare ce que chacun a produit.'],
 ];
 function viewHelp() {
@@ -1208,6 +1357,7 @@ function viewHelp() {
 
 async function renameFamily(f, input) {
   const name = input.value.trim();
+  if (f.id !== me().family_id) { input.value = f.name; return; }
   if (!name || name === f.name) { input.value = f.name; return; }
   try {
     await ask(db.from('families').update({ name }).eq('id', f.id));
