@@ -5,7 +5,7 @@ const AISLES = ['Fruits et légumes', 'Boulangerie', 'Frais', 'Épicerie salée'
 const UNITS = ['g', 'kg', 'ml', 'cl', 'l', 'pièce', 'paquet', 'boîte', 'bouteille', 'sachet', 'botte', 'gousse', 'cube', 'tranche'];
 const NO_PLURAL = ['g', 'kg', 'ml', 'cl', 'l'];
 const TABS = [['courses', '🛒', 'Courses'], ['plats', '🍲', 'Plats'], ['menus', '📅', 'Menus'], ['groupe', '👥', 'Équipes'], ['jeu', '🥟', 'Calzone']];
-const FILTERS = [['all', 'Tout'], ['family', 'Ma famille'], ['me', 'Moi'], ['none', 'Non attribué'], ['todo', 'Reste à acheter']];
+const FILTERS = [['all', 'Tout'], ['family', 'Mon équipe'], ['me', 'Moi'], ['none', 'Non attribué'], ['todo', 'Reste à acheter']];
 
 const $ = (id) => document.getElementById(id);
 const db = supabase.createClient(CONFIG.url, CONFIG.key);
@@ -105,16 +105,17 @@ function showGate() {
     },
   }, h('label', { htmlFor: 'code' }, 'Code d’accès du groupe'), input, error, button);
   $('tabs').hidden = true;
-  $('app').replaceChildren(h('h1', {}, 'Bienvenue au réveillon 🎉'),
-    h('p', { className: 'muted' }, 'Du 31 décembre au 3 janvier : les courses et les menus de tout le groupe.'), form);
-  input.focus();
+  $('app').replaceChildren(h('div', { className: 'welcome' },
+    h('div', { className: 'hero', 'aria-hidden': 'true' }, '🎉'), h('h1', {}, 'Bienvenue !'),
+    h('p', {}, 'Ici, on prépare ensemble le réveillon et les vacances, du 31 décembre au 3 janvier.'), progress(1),
+    h('p', { className: 'muted' }, 'Pour entrer, il te faut le code reçu avec le lien.'), form));
 }
 
 async function enter() {
   await load();
   subscribe();
   if (!state.recipes.length) {
-    try { state.recipes = await (await fetch('recettes.json?v=4')).json(); } catch (error) { console.error(error); }
+    try { state.recipes = await (await fetch('recettes.json?v=5')).json(); } catch (error) { console.error(error); }
   }
   if (!state.facts.length) {
     try {
@@ -189,6 +190,8 @@ function renderSoon() { clearTimeout(renderTimer); renderTimer = setTimeout(rend
 
 function render() {
   if (!me()) return showWho();
+  if (!store.get('welcomeDone', false)) return showTour();
+  welcomeShown = null;
   const active = document.activeElement;
   // Ne pas effacer un nom de famille en cours de saisie.
   if (state.tab === 'groupe' && active?.matches('.family-name')) return;
@@ -220,23 +223,101 @@ function render() {
 let gameFrame = null;
 function showGame(open) {
   if (open && !gameFrame) {
-    gameFrame = h('iframe', { id: 'game', src: 'calzone.html?v=4', title: 'Calzone mania' });
+    gameFrame = h('iframe', { id: 'game', src: 'calzone.html?v=5', title: 'Calzone mania' });
     document.body.append(gameFrame);
   }
   if (gameFrame) gameFrame.hidden = !open;
   $('app').hidden = open;
 }
 
+// ---------- Accueil en quatre étapes : code, prénom, équipe, présentation ----------
+let chosen = null; // prénom choisi, pas encore confirmé
+let welcomeShown = null; // étape affichée : on ne la redessine pas pendant une saisie
+
+const progress = (n) => !store.get('welcomeDone', false) && h('p', { className: 'steps', role: 'img', 'aria-label': `Étape ${n} sur 4` },
+  [1, 2, 3, 4].map((i) => h('span', { className: i <= n ? 'on' : '' })));
+
+function welcomeStep(key, ...content) {
+  $('tabs').hidden = true;
+  $('app').hidden = false;
+  const title = content.find((x) => x.tagName === 'H1');
+  title.tabIndex = -1;
+  $('app').replaceChildren(h('div', { className: 'welcome' }, content));
+  if (welcomeShown !== key) { scrollTo(0, 0); title.focus(); }
+  welcomeShown = key;
+}
+
 function showWho() {
   // Le classement du jeu dépend du prénom : on recharge le jeu si on en change.
   gameFrame?.remove();
   gameFrame = null;
-  $('app').hidden = false;
-  $('tabs').hidden = true;
-  $('app').replaceChildren(h('h1', {}, 'Qui es-tu ?'),
-    h('p', { className: 'muted' }, 'Ton choix est gardé sur ce téléphone. Tu pourras le changer dans l’onglet Équipes.'),
+  const person_ = state.people.find((p) => p.id === chosen && !p.is_child);
+  if (person_) return showTeam(person_);
+  welcomeStep('who',
+    h('div', { className: 'hero', 'aria-hidden': 'true' }, '👋'), h('h1', {}, 'Qui es-tu ?'), progress(2) || '',
+    h('p', { className: 'muted' }, 'Choisis ton prénom. Ce téléphone s’en souviendra.'),
     h('div', { className: 'stack' }, state.people.filter((p) => !p.is_child).sort(byName).map((p) =>
-      h('button', { className: 'btn', onclick() { store.set('personId', p.id); render(); scrollTo(0, 0); } }, p.name))));
+      h('button', { className: 'btn', onclick() { chosen = p.id; render(); } }, p.name))));
+}
+
+function showTeam(p) {
+  if (welcomeShown === `team:${p.id}`) return;
+  const team = family(p.family_id);
+  const others = state.people.filter((x) => x.family_id === p.family_id && x.id !== p.id)
+    .sort((a, b) => a.is_child - b.is_child || byName(a, b)).map((x) => x.name);
+  const list = new Intl.ListFormat('fr', { type: 'conjunction' }).format(others);
+  const input = h('input', { id: 'team-name', maxLength: 60, autocomplete: 'off', enterKeyHint: 'done', value: team.name });
+  const error = h('p', { className: 'error', role: 'alert' });
+  const button = h('button', { className: 'btn primary' }, 'Continuer');
+  const form = h('form', {
+    className: 'card', noValidate: true,
+    async onsubmit(e) {
+      e.preventDefault();
+      const name = input.value.trim();
+      if (!name) { error.textContent = 'Donne un nom à ton équipe.'; return input.focus(); }
+      button.disabled = true;
+      error.textContent = '';
+      try {
+        if (name !== team.name) {
+          await ask(db.from('families').update({ name }).eq('id', team.id));
+          const now = family(team.id);
+          if (now) now.name = name;
+        }
+        store.set('personId', p.id);
+        chosen = null;
+        welcomeShown = null;
+        state.tab = 'courses';
+        render();
+        scrollTo(0, 0);
+      } catch (err) {
+        console.error(err);
+        error.textContent = 'Le nom n’a pas pu être enregistré. Vérifie ta connexion et réessaie.';
+        button.disabled = false;
+      }
+    },
+  }, h('label', { htmlFor: 'team-name' }, 'Nom de l’équipe'), input,
+  h('p', { className: 'small muted' }, 'Il te plaît ? Garde-le. Sinon, change-le pour toute l’équipe. Tu pourras de toute façon le modifier plus tard dans l’onglet Équipes.'),
+  error, button);
+  welcomeStep(`team:${p.id}`,
+    h('div', { className: 'hero', 'aria-hidden': 'true' }, '🤝'), h('h1', {}, `Bienvenue, ${p.name} !`), progress(3) || '',
+    h('p', {}, 'Tu fais partie de l’équipe ', h('strong', {}, team.name), others.length ? `, avec ${list}.` : '. Pour l’instant, il n’y a que toi dedans !'),
+    form,
+    h('p', { className: 'center' }, h('button', { className: 'link', onclick() { chosen = null; render(); } }, `Je ne suis pas ${p.name}`)));
+}
+
+function showTour() {
+  if (welcomeShown === 'tour') return;
+  const line = (icon, title, text) => h('li', {}, h('span', { className: 'tour-icon', 'aria-hidden': 'true' }, icon), h('div', {}, h('strong', {}, title), h('br'), text));
+  welcomeStep('tour',
+    h('div', { className: 'hero', 'aria-hidden': 'true' }, '🥳'), h('h1', {}, 'Tout est prêt !'), progress(4) || '',
+    h('p', {}, 'Voici ce que tu peux faire ici :'),
+    h('ul', { className: 'card tour' },
+      line('🛒', 'Courses', 'Ajoute ce qu’il faut acheter et coche ce qui est pris. Tout le monde le voit aussitôt.'),
+      line('🍲', 'Plats', 'Propose un plat : avec une recette, les ingrédients se remplissent tout seuls.'),
+      line('📅', 'Menus', 'Répartis les plats, du soir du 31 au midi du 3.'),
+      line('👥', 'Équipes', 'Retrouve qui est avec qui, et change de prénom si besoin.'),
+      line('🥟', 'Calzone mania', 'Un jeu parfaitement inutile, avec un classement.')),
+    h('button', { className: 'btn primary wide', onclick() { store.set('welcomeDone', true); welcomeShown = null; render(); scrollTo(0, 0); } }, 'C’est parti !'));
 }
 
 // ---------- Rayon deviné d'après le nom ----------
@@ -276,7 +357,7 @@ function setOptions(select, nodes, value) {
 const unitOptions = () => [option('', 'Unité'), ...UNITS.map((u) => option(u, u))];
 const aisleOptions = () => AISLES.map((a) => option(a, a));
 const assignOptions = () => [option('', 'Pour : à voir'),
-  h('optgroup', { label: 'Une famille' }, state.families.map((f) => option(`f:${f.id}`, f.name))),
+  h('optgroup', { label: 'Une équipe' }, state.families.map((f) => option(`f:${f.id}`, f.name))),
   h('optgroup', { label: 'Une personne' }, state.people.filter((p) => !p.is_child).sort(byName).map((p) => option(`p:${p.id}`, p.name)))];
 
 const assignValue = (i) => (i.assigned_person_id ? `p:${i.assigned_person_id}` : i.assigned_family_id ? `f:${i.assigned_family_id}` : '');
@@ -887,10 +968,10 @@ function viewGroup() {
     h('div', { className: 'card row' }, h('span', {}, 'Tu es ', h('strong', {}, me().name)),
       h('button', { className: 'link', onclick() { store.set('personId', null); state.tab = 'courses'; render(); } }, 'Changer')),
     h('label', { className: 'card' }, 'Un enfant compte pour', childSelect()),
-    h('p', { className: 'muted small' }, 'Touche un nom de famille pour le changer.'),
+    h('p', { className: 'muted small' }, 'Touche un nom d’équipe pour le changer.'),
     ...state.families.map((f) => h('section', { className: 'card' },
       h('input', {
-        className: 'family-name', 'aria-label': `Nom de la famille : ${f.name}`, maxLength: 60, autocomplete: 'off',
+        className: 'family-name', 'aria-label': `Nom de l’équipe : ${f.name}`, maxLength: 60, autocomplete: 'off',
         enterKeyHint: 'done', value: f.name,
         onkeydown(e) { if (e.key === 'Enter') e.target.blur(); },
         onchange: (e) => renameFamily(f, e.target),

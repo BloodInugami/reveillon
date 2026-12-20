@@ -134,3 +134,19 @@ h3 { font-size: 1rem; margin: 0 0 .6rem; }
 .editing { scroll-margin-top: 85px; }
 #game { position: fixed; inset: 0 0 calc(64px + env(safe-area-inset-bottom)); width: 100%; height: calc(100dvh - 64px - env(safe-area-inset-bottom)); border: 0; background: var(--bg); }
 #tabs button { padding: 0 2px; min-width: 0; }
+
+/* Accueil */
+.welcome { display: grid; gap: .25rem; padding-top: 4vh; }
+.welcome h1 { font-size: 2rem; text-align: center; margin: .25rem 0; overflow-wrap: anywhere; }
+.welcome h1:focus { outline: none; }
+.welcome > p { text-align: center; }
+.welcome .stack { margin-top: .75rem; }
+.welcome form .btn { width: 100%; }
+.welcome form label { margin-top: 0; }
+.hero { font-size: 3.5rem; line-height: 1.1; text-align: center; }
+.steps { display: flex; justify-content: center; gap: .5rem; }
+.steps span { width: 28px; height: 6px; border-radius: 3px; background: var(--line); }
+.steps .on { background: var(--accent); }
+.tour { list-style: none; display: grid; gap: .9rem; margin: .5rem 0; }
+.tour li { display: grid; grid-template-columns: 2.2rem 1fr; gap: .5rem; }
+.tour-icon { font-size: 1.5rem; }
