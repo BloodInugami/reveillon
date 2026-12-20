@@ -955,7 +955,7 @@ function nextFact() {
 function viewFact() {
   const f = state.fact;
   return f && h('aside', { className: 'card fact', 'aria-label': 'Anecdote sur un jeu de société' },
-    h('h2', {}, `🎲 ${f.jeu}`), h('p', {}, f.texte),
+    h('h2', {}, '🎲 Game fun fact!'), h('p', { className: 'fact-game' }, f.jeu), h('p', {}, f.texte),
     h('div', { className: 'row' },
       h('a', { className: 'small', href: f.source, target: '_blank', rel: 'noopener noreferrer' }, 'Source'),
       h('button', { className: 'link', 'data-focus': 'fact', onclick() { nextFact(); render(); } }, 'Une autre !')));

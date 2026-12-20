@@ -150,3 +150,4 @@ h3 { font-size: 1rem; margin: 0 0 .6rem; }
 .tour { list-style: none; display: grid; gap: .9rem; margin: .5rem 0; }
 .tour li { display: grid; grid-template-columns: 2.2rem 1fr; gap: .5rem; }
 .tour-icon { font-size: 1.5rem; }
+.fact-game { margin: .1rem 0 0; font-weight: 700; color: var(--accent); }
