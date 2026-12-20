@@ -4,10 +4,26 @@ const AISLES = ['Fruits et légumes', 'Boulangerie', 'Frais', 'Épicerie salée'
   'Surgelés', 'Boissons', 'Hygiène et maison', 'Autre'];
 const UNITS = ['g', 'kg', 'ml', 'cl', 'l', 'pièce', 'paquet', 'boîte', 'bouteille', 'sachet', 'botte', 'gousse', 'cube', 'tranche'];
 const NO_PLURAL = ['g', 'kg', 'ml', 'cl', 'l'];
-const TABS = [['courses', '🛒', 'Courses'], ['plats', '🍲', 'Plats'], ['menus', '📅', 'Menus'], ['groupe', '👥', 'Équipes'], ['jeu', '🥟', 'Calzone']];
+const TABS = [['courses', '🛒', 'Courses'], ['plats', '🍲', 'Plats'], ['menus', '📅', 'Menus'], ['groupe', '👥', 'Équipes'], ['jeu', '🥟', 'Calzone'], ['aide', '🛟', 'Assistance']];
 const FILTERS = [['all', 'Tout'], ['family', 'Mon équipe'], ['me', 'Moi'], ['none', 'Non attribué'], ['todo', 'Reste à acheter']];
 
+const TOTEMS = [['renard', '🦊', 'Renard'], ['ours', '🐻', 'Ours'], ['hibou', '🦉', 'Hibou'], ['loup', '🐺', 'Loup'],
+  ['loutre', '🦦', 'Loutre'], ['herisson', '🦔', 'Hérisson'], ['poulpe', '🐙', 'Poulpe'], ['paresseux', '🦥', 'Paresseux'],
+  ['tortue', '🐢', 'Tortue'], ['manchot', '🐧', 'Manchot'], ['cerf', '🦌', 'Cerf'], ['lama', '🦙', 'Lama']];
+
 const $ = (id) => document.getElementById(id);
+
+// Lien d'invitation : le code est après le #, il n'est donc jamais envoyé au serveur.
+const linkCode = new URLSearchParams(location.hash.slice(1)).get('code');
+if (linkCode) history.replaceState(null, '', location.pathname + location.search);
+
+// Installation sur l'écran d'accueil
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isAndroid = /Android/.test(navigator.userAgent);
+const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+let installPrompt = null;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; if (welcomeShown === 'install') { welcomeShown = null; render(); } });
+addEventListener('appinstalled', () => { store.set('installSeen', true); if (welcomeShown === 'install') { welcomeShown = null; render(); } });
 const db = supabase.createClient(CONFIG.url, CONFIG.key);
 const state = { families: [], people: [], items: [], meals: [], dishes: [], ingredients: [], links: [], settings: null, recipes: [], tab: 'courses', filter: 'all', facts: [], fact: null };
 let channel = null;
@@ -31,7 +47,7 @@ function h(tag, props = {}, ...children) {
     else if (k in el && !k.startsWith('aria')) el[k] = v;
     else el.setAttribute(k, v);
   }
-  el.append(...children.flat().filter((c) => c != null && c !== false));
+  el.append(...children.flat(Infinity).filter((c) => c != null && c !== false));
   return el;
 }
 
@@ -46,6 +62,9 @@ function toast(text, action) {
 const byName = (a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' });
 const person = (id) => state.people.find((p) => p.id === id);
 const family = (id) => state.families.find((f) => f.id === id);
+const totemOf = (f) => TOTEMS.find(([id]) => id === f?.totem);
+const teamName = (f) => (f ? `${totemOf(f) ? `${totemOf(f)[1]} ` : ''}${f.name}` : '');
+const totemsReady = () => state.families.some((f) => 'totem' in f);
 const me = () => state.people.find((p) => p.id === store.get('personId') && !p.is_child);
 
 async function ask(query) {
@@ -62,14 +81,15 @@ function failed(error) {
 async function start() {
   try {
     const { data: { session } } = await db.auth.getSession();
-    if (!session) return showGate();
+    if (!session) return showGate(linkCode);
     const { data: member, error, status } = await db.rpc('is_member');
     if (status === 401 || status === 403) {
       await db.auth.signOut({ scope: 'local' });
-      return showGate();
+      return showGate(linkCode);
     }
     if (error) throw error;
-    if (!member) return showGate();
+    if (!member) return showGate(linkCode);
+    if (linkCode) store.set('code', linkCode);
     await enter();
   } catch (error) {
     console.error(error);
@@ -80,8 +100,8 @@ async function start() {
   }
 }
 
-function showGate() {
-  const input = h('input', { id: 'code', required: true, autocomplete: 'off', autocapitalize: 'none', spellcheck: false });
+function showGate(code) {
+  const input = h('input', { id: 'code', required: true, autocomplete: 'off', autocapitalize: 'none', spellcheck: false, value: code ?? '' });
   const error = h('p', { className: 'error', role: 'alert' });
   const button = h('button', { className: 'btn primary' }, 'Entrer');
   const form = h('form', {
@@ -93,7 +113,10 @@ function showGate() {
       try {
         const { data: { session } } = await db.auth.getSession();
         if (!session) await ask(db.auth.signInAnonymously());
-        if (await ask(db.rpc('join_group', { p_code: input.value }))) return await enter();
+        if (await ask(db.rpc('join_group', { p_code: input.value }))) {
+          store.set('code', input.value.trim());
+          return await enter();
+        }
         error.textContent = 'Ce code n’est pas le bon. Vérifie le message reçu.';
       } catch (err) {
         console.error(err);
@@ -108,14 +131,15 @@ function showGate() {
   $('app').replaceChildren(h('div', { className: 'welcome' },
     h('div', { className: 'hero', 'aria-hidden': 'true' }, '🎉'), h('h1', {}, 'Bienvenue !'),
     h('p', {}, 'Ici, on prépare ensemble le réveillon et les vacances, du 31 décembre au 3 janvier.'), progress(1),
-    h('p', { className: 'muted' }, 'Pour entrer, il te faut le code reçu avec le lien.'), form));
+    h('p', { className: 'muted' }, code ? 'On vérifie ton invitation…' : 'Pour entrer, il te faut le code reçu avec le lien.'), form));
+  if (code) form.requestSubmit();
 }
 
 async function enter() {
   await load();
   subscribe();
   if (!state.recipes.length) {
-    try { state.recipes = await (await fetch('recettes.json?v=5')).json(); } catch (error) { console.error(error); }
+    try { state.recipes = await (await fetch('recettes.json?v=7')).json(); } catch (error) { console.error(error); }
   }
   if (!state.facts.length) {
     try {
@@ -190,7 +214,7 @@ function renderSoon() { clearTimeout(renderTimer); renderTimer = setTimeout(rend
 
 function render() {
   if (!me()) return showWho();
-  if (!store.get('welcomeDone', false)) return showTour();
+  if (!store.get('welcomeDone', false)) return installStep() && !store.get('installSeen', false) ? showInstall() : showTour();
   welcomeShown = null;
   const active = document.activeElement;
   // Ne pas effacer un nom de famille en cours de saisie.
@@ -213,6 +237,7 @@ function render() {
   if (state.tab === 'courses') renderShopping();
   else if (state.tab === 'plats') renderDishes();
   else if (state.tab === 'menus') renderMenus();
+  else if (state.tab === 'aide') $('app').replaceChildren(...viewHelp());
   else $('app').replaceChildren(...viewGroup());
   if (focused && !document.activeElement?.dataset?.focus) {
     document.querySelector(`[data-focus="${focused}"]`)?.focus({ preventScroll: true });
@@ -223,7 +248,7 @@ function render() {
 let gameFrame = null;
 function showGame(open) {
   if (open && !gameFrame) {
-    gameFrame = h('iframe', { id: 'game', src: 'calzone.html?v=5', title: 'Calzone mania' });
+    gameFrame = h('iframe', { id: 'game', src: 'calzone.html?v=7', title: 'Calzone mania' });
     document.body.append(gameFrame);
   }
   if (gameFrame) gameFrame.hidden = !open;
@@ -234,8 +259,10 @@ function showGame(open) {
 let chosen = null; // prénom choisi, pas encore confirmé
 let welcomeShown = null; // étape affichée : on ne la redessine pas pendant une saisie
 
-const progress = (n) => !store.get('welcomeDone', false) && h('p', { className: 'steps', role: 'img', 'aria-label': `Étape ${n} sur 4` },
-  [1, 2, 3, 4].map((i) => h('span', { className: i <= n ? 'on' : '' })));
+const installStep = () => (isIOS || isAndroid) && !installed();
+const stepCount = () => (installStep() ? 5 : 4);
+const progress = (n) => !store.get('welcomeDone', false) && h('p', { className: 'steps', role: 'img', 'aria-label': `Étape ${n} sur ${stepCount()}` },
+  Array.from({ length: stepCount() }, (_, i) => h('span', { className: i < n ? 'on' : '' })));
 
 function welcomeStep(key, ...content) {
   $('tabs').hidden = true;
@@ -256,8 +283,29 @@ function showWho() {
   welcomeStep('who',
     h('div', { className: 'hero', 'aria-hidden': 'true' }, '👋'), h('h1', {}, 'Qui es-tu ?'), progress(2) || '',
     h('p', { className: 'muted' }, 'Choisis ton prénom. Ce téléphone s’en souviendra.'),
-    h('div', { className: 'stack' }, state.people.filter((p) => !p.is_child).sort(byName).map((p) =>
-      h('button', { className: 'btn', onclick() { chosen = p.id; render(); } }, p.name))));
+    state.families.filter((f) => state.people.some((p) => p.family_id === f.id && !p.is_child)).map((f) =>
+      h('section', { className: 'team-pick' }, h('h2', {}, teamName(f)),
+        h('div', { className: 'stack' }, state.people.filter((p) => p.family_id === f.id && !p.is_child).sort(byName).map((p) =>
+          h('button', { className: 'btn', onclick() { chosen = p.id; render(); } }, p.name))))));
+}
+
+// Choix de l'animal : ceux des autres équipes sont grisés.
+function totemPicker(teamId, current, onpick) {
+  const takenBy = (id) => state.families.find((f) => f.totem === id && f.id !== teamId);
+  return h('div', { className: 'totems', role: 'group', 'aria-label': 'Animal-totem' }, TOTEMS.map(([id, icon, label]) => h('button', {
+    type: 'button', className: 'totem', 'aria-pressed': String(current === id), disabled: Boolean(takenBy(id)),
+    title: takenBy(id) ? `Déjà pris par ${takenBy(id).name}` : label, onclick: () => onpick(id),
+  }, h('span', { className: 'totem-icon', 'aria-hidden': 'true' }, icon), label)));
+}
+async function saveTotem(f, totem) {
+  try {
+    await ask(db.from('families').update({ totem }).eq('id', f.id));
+    await refresh();
+    return true;
+  } catch (error) {
+    if (error.code === '23505') { toast('Cet animal vient d’être pris par une autre équipe.'); await refresh(); } else failed(error);
+    return false;
+  }
 }
 
 function showTeam(p) {
@@ -269,19 +317,24 @@ function showTeam(p) {
   const input = h('input', { id: 'team-name', maxLength: 60, autocomplete: 'off', enterKeyHint: 'done', value: team.name });
   const error = h('p', { className: 'error', role: 'alert' });
   const button = h('button', { className: 'btn primary' }, 'Continuer');
+  let totem = team.totem ?? null;
+  const pickerBox = h('div');
+  const drawPicker = () => pickerBox.replaceChildren(totemPicker(team.id, totem, (id) => { totem = id; drawPicker(); }));
+  drawPicker();
   const form = h('form', {
     className: 'card', noValidate: true,
     async onsubmit(e) {
       e.preventDefault();
       const name = input.value.trim();
       if (!name) { error.textContent = 'Donne un nom à ton équipe.'; return input.focus(); }
+      if (totemsReady() && !totem) { error.textContent = 'Choisis un animal-totem pour ton équipe.'; return; }
       button.disabled = true;
       error.textContent = '';
       try {
-        if (name !== team.name) {
-          await ask(db.from('families').update({ name }).eq('id', team.id));
-          const now = family(team.id);
-          if (now) now.name = name;
+        const change = { ...(name !== team.name ? { name } : {}), ...(totemsReady() && totem !== team.totem ? { totem } : {}) };
+        if (Object.keys(change).length) {
+          await ask(db.from('families').update(change).eq('id', team.id));
+          Object.assign(family(team.id) ?? {}, change);
         }
         store.set('personId', p.id);
         chosen = null;
@@ -291,32 +344,57 @@ function showTeam(p) {
         scrollTo(0, 0);
       } catch (err) {
         console.error(err);
-        error.textContent = 'Le nom n’a pas pu être enregistré. Vérifie ta connexion et réessaie.';
+        error.textContent = err.code === '23505'
+          ? 'Une autre équipe vient de prendre cet animal. Choisis-en un autre.'
+          : 'Le nom n’a pas pu être enregistré. Vérifie ta connexion et réessaie.';
+        if (err.code === '23505') { await refresh(); totem = null; drawPicker(); }
         button.disabled = false;
       }
     },
   }, h('label', { htmlFor: 'team-name' }, 'Nom de l’équipe'), input,
-  h('p', { className: 'small muted' }, 'Il te plaît ? Garde-le. Sinon, change-le pour toute l’équipe. Tu pourras de toute façon le modifier plus tard dans l’onglet Équipes.'),
+  totemsReady() && h('p', { className: 'label' }, 'Animal-totem'), totemsReady() && pickerBox,
+  h('p', { className: 'small muted' }, totemsReady()
+    ? 'Ça vous plaît ? Gardez-les. Sinon, change-les pour toute l’équipe. Tu pourras de toute façon les modifier plus tard dans l’onglet Équipes.'
+    : 'Il te plaît ? Garde-le. Sinon, change-le pour toute l’équipe. Tu pourras de toute façon le modifier plus tard dans l’onglet Équipes.'),
   error, button);
   welcomeStep(`team:${p.id}`,
     h('div', { className: 'hero', 'aria-hidden': 'true' }, '🤝'), h('h1', {}, `Bienvenue, ${p.name} !`), progress(3) || '',
-    h('p', {}, 'Tu fais partie de l’équipe ', h('strong', {}, team.name), others.length ? `, avec ${list}.` : '. Pour l’instant, il n’y a que toi dedans !'),
+    h('p', {}, 'Tu fais partie de l’équipe ', h('strong', {}, teamName(team)), others.length ? `, avec ${list}.` : '. Pour l’instant, il n’y a que toi dedans !'),
     form,
     h('p', { className: 'center' }, h('button', { className: 'link', onclick() { chosen = null; render(); } }, `Je ne suis pas ${p.name}`)));
+}
+
+function showInstall() {
+  if (welcomeShown === 'install') return;
+  const done = () => { store.set('installSeen', true); welcomeShown = null; render(); };
+  const steps = isIOS
+    ? ['Touche le bouton Partager : un carré avec une flèche vers le haut, en bas de Safari (en haut à droite dans Chrome).',
+      'Fais défiler et choisis « Sur l’écran d’accueil ».', 'Touche « Ajouter ».']
+    : ['Touche le menu ⋮ en haut à droite de Chrome.', 'Choisis « Ajouter à l’écran d’accueil » ou « Installer l’application ».', 'Confirme.'];
+  welcomeStep('install',
+    h('div', { className: 'hero', 'aria-hidden': 'true' }, '📲'), h('h1', {}, 'Garde le site sous la main'), progress(4) || '',
+    h('p', {}, 'Ajoute-le à ton écran d’accueil : il s’ouvrira comme une application, sans chercher le lien.'),
+    installPrompt
+      ? h('button', { className: 'btn primary wide', async onclick() { installPrompt.prompt(); const r = await installPrompt.userChoice; installPrompt = null; if (r.outcome === 'accepted') done(); else { welcomeShown = null; render(); } } }, 'Installer')
+      : h('ol', { className: 'card install' }, steps.map((t) => h('li', {}, t))),
+    isIOS && h('p', { className: 'small muted' }, 'Depuis l’écran d’accueil, le site te redemandera le code une fois : c’est normal.'),
+    h('div', { className: 'stack' }, !installPrompt && h('button', { className: 'btn primary', onclick: done }, 'C’est fait'),
+      h('button', { className: 'btn', onclick: done }, 'Plus tard')));
 }
 
 function showTour() {
   if (welcomeShown === 'tour') return;
   const line = (icon, title, text) => h('li', {}, h('span', { className: 'tour-icon', 'aria-hidden': 'true' }, icon), h('div', {}, h('strong', {}, title), h('br'), text));
   welcomeStep('tour',
-    h('div', { className: 'hero', 'aria-hidden': 'true' }, '🥳'), h('h1', {}, 'Tout est prêt !'), progress(4) || '',
+    h('div', { className: 'hero', 'aria-hidden': 'true' }, '🥳'), h('h1', {}, 'Tout est prêt !'), progress(stepCount()) || '',
     h('p', {}, 'Voici ce que tu peux faire ici :'),
     h('ul', { className: 'card tour' },
       line('🛒', 'Courses', 'Ajoute ce qu’il faut acheter et coche ce qui est pris. Tout le monde le voit aussitôt.'),
       line('🍲', 'Plats', 'Propose un plat : avec une recette, les ingrédients se remplissent tout seuls.'),
       line('📅', 'Menus', 'Répartis les plats, du soir du 31 au midi du 3.'),
       line('👥', 'Équipes', 'Retrouve qui est avec qui, et change de prénom si besoin.'),
-      line('🥟', 'Calzone mania', 'Un jeu parfaitement inutile, avec un classement.')),
+      line('🥟', 'Calzone mania', 'Un jeu parfaitement inutile, avec un classement.'),
+      line('🛟', 'Assistance', 'Un souci ? Ouvre un ticket.')),
     h('button', { className: 'btn primary wide', onclick() { store.set('welcomeDone', true); welcomeShown = null; render(); scrollTo(0, 0); } }, 'C’est parti !'));
 }
 
@@ -357,7 +435,7 @@ function setOptions(select, nodes, value) {
 const unitOptions = () => [option('', 'Unité'), ...UNITS.map((u) => option(u, u))];
 const aisleOptions = () => AISLES.map((a) => option(a, a));
 const assignOptions = () => [option('', 'Pour : à voir'),
-  h('optgroup', { label: 'Une équipe' }, state.families.map((f) => option(`f:${f.id}`, f.name))),
+  h('optgroup', { label: 'Une équipe' }, state.families.map((f) => option(`f:${f.id}`, teamName(f)))),
   h('optgroup', { label: 'Une personne' }, state.people.filter((p) => !p.is_child).sort(byName).map((p) => option(`p:${p.id}`, p.name)))];
 
 const assignValue = (i) => (i.assigned_person_id ? `p:${i.assigned_person_id}` : i.assigned_family_id ? `f:${i.assigned_family_id}` : '');
@@ -539,7 +617,7 @@ const itemInfo = (item) => [
 
 // Une ligne n'est recréée que si son contenu a changé.
 function itemRow(item) {
-  const who = person(item.assigned_person_id)?.name ?? family(item.assigned_family_id)?.name;
+  const who = person(item.assigned_person_id)?.name ?? teamName(family(item.assigned_family_id));
   const info = itemInfo(item);
   const content = JSON.stringify([item, who, info]);
   const kept = shop.rows.get(item.id);
@@ -677,7 +755,7 @@ function dropDish(id) { state.dishes = state.dishes.filter((d) => d.id !== id); 
 const categoryOptions = () => CATEGORIES.map((c) => option(c, capital(c)));
 const mealOptions = () => [option('', 'Repas : à voir'), ...sortedMeals().map((m) =>
   option(m.id, `${dayName(m.date, { weekday: 'short', day: 'numeric' })} · ${mealName(m)}`))];
-const cookOptions = () => [option('', 'Cuisine : à voir'), ...state.families.map((f) => option(f.id, f.name))];
+const cookOptions = () => [option('', 'Cuisine : à voir'), ...state.families.map((f) => option(f.id, teamName(f)))];
 
 async function addDish(row) {
   putDish(await ask(db.from('dishes').insert({ ...row, created_by: me().id }).select().single()));
@@ -837,7 +915,7 @@ function dishRow(dish, view) {
   const meal = state.meals.find((m) => m.id === dish.meal_id);
   const place = meal ? `${dayName(meal.date, { weekday: 'long' })} · ${mealName(meal)}` : 'À placer';
   const meta = [view === 'menus' ? capital(dish.category) : place,
-    family(dish.cook_family_id) && `Cuisine : ${family(dish.cook_family_id).name}`,
+    family(dish.cook_family_id) && `Cuisine : ${teamName(family(dish.cook_family_id))}`,
     ingredientsOf(dish.id).length ? `${ingredientsOf(dish.id).length} ingrédients` : 'ingrédients à compléter'].filter(Boolean).join(' · ');
   const toPlace = view === 'menus' && !dish.meal_id;
   const content = JSON.stringify([dish, meta, toPlace && sortedMeals()]);
@@ -968,8 +1046,16 @@ function viewGroup() {
     h('div', { className: 'card row' }, h('span', {}, 'Tu es ', h('strong', {}, me().name)),
       h('button', { className: 'link', onclick() { store.set('personId', null); state.tab = 'courses'; render(); } }, 'Changer')),
     h('label', { className: 'card' }, 'Un enfant compte pour', childSelect()),
+    store.get('code', null) && h('div', { className: 'card' }, h('strong', {}, 'Inviter quelqu’un'),
+      h('p', { className: 'small muted' }, 'Le lien contient le code : envoie-le seulement au groupe.'),
+      h('button', { className: 'btn wide', onclick: shareInvite }, 'Partager le lien d’invitation')),
     h('p', { className: 'muted small' }, 'Touche un nom d’équipe pour le changer.'),
     ...state.families.map((f) => h('section', { className: 'card' },
+      totemsReady() && h('button', {
+        className: 'totem-current', 'aria-expanded': String(state.openTotem === f.id),
+        onclick() { state.openTotem = state.openTotem === f.id ? null : f.id; render(); },
+      }, totemOf(f) ? `${totemOf(f)[1]} ${totemOf(f)[2]}` : 'Choisir un animal-totem', h('span', { className: 'small' }, ' · changer')),
+      state.openTotem === f.id && totemPicker(f.id, f.totem, async (id) => { if (await saveTotem(f, id)) { state.openTotem = null; render(); } }),
       h('input', {
         className: 'family-name', 'aria-label': `Nom de l’équipe : ${f.name}`, maxLength: 60, autocomplete: 'off',
         enterKeyHint: 'done', value: f.name,
@@ -996,6 +1082,35 @@ function childSelect() {
   setOptions(select, [['0', 'rien'], ['0.25', 'un quart de portion'], ['0.5', 'une demi-portion'], ['0.75', 'trois quarts de portion'], ['1', 'une portion entière']]
     .map(([v, t]) => option(v, t)), String(Number(state.settings?.child_portion ?? 0.5)));
   return select;
+}
+
+async function shareInvite() {
+  const url = `${location.origin}${location.pathname}#code=${encodeURIComponent(store.get('code', ''))}`;
+  try {
+    if (navigator.share) await navigator.share({ title: 'Réveillon', text: 'Rejoins-nous pour préparer le réveillon :', url });
+    else { await navigator.clipboard.writeText(url); toast('Lien copié : colle-le dans ta messagerie.'); }
+  } catch (error) { if (error.name !== 'AbortError') toast(`Copie impossible. Voici le lien : ${url}`); }
+}
+
+// ---------- Assistance ----------
+function viewHelp() {
+  const t = state.ticket;
+  return [
+    h('h1', {}, 'Assistance'),
+    h('div', { className: 'card' },
+      h('p', {}, 'Un souci avec le site ? Une question existentielle sur la raclette ? Notre service d’assistance te répond en un temps record.'),
+      !t && h('button', {
+        className: 'btn primary wide',
+        onclick() {
+          state.ticket = { n: 1000 + Math.floor(Math.random() * 9000), answered: false };
+          render();
+          setTimeout(() => { if (state.ticket) { state.ticket.answered = true; render(); } }, 1400);
+        },
+      }, 'Ouvrir un ticket'),
+      t && h('p', { className: 'small muted' }, `Ticket n° ${t.n} ${t.answered ? '· traité en 1,4 seconde' : ': envoi en cours…'}`),
+      t?.answered && h('p', { className: 'answer', role: 'status' }, 'Bah demande directement à Nicolas, patate !'),
+      t?.answered && h('button', { className: 'link', onclick() { state.ticket = null; render(); } }, 'Ouvrir un autre ticket')),
+  ];
 }
 
 async function renameFamily(f, input) {
