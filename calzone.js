@@ -183,11 +183,12 @@ $('fold').addEventListener('click', () => {
   scrollTo(0, 0);
 });
 $('reset').addEventListener('click', () => {
-  if (!confirm('Effacer toute ta partie, trophées compris ? C’est définitif.')) return;
+  if (!confirm('Effacer toute ta partie, trophées compris, et ton score du classement ? C’est définitif.')) return;
   game = fresh();
   boostUntil = 0;
   save();
   draw();
+  window.restartRanking?.();
   scrollTo(0, 0);
 });
 

@@ -35,13 +35,16 @@
       if (read.error) throw read.error;
       let rows = read.data;
       const mine = rows.find((r) => r.person_id === personId);
-      // Un second téléphone moins avancé ne fait pas baisser le score.
-      if (people.has(personId) && game.ever >= 1 && game.ever > (mine?.score ?? 0)) {
+      // Un second téléphone moins avancé ne fait pas baisser le score, sauf si on vient de tout recommencer.
+      const restarted = localStorage.getItem('rankingReset') === '1';
+      if (people.has(personId) && ((restarted && mine) || (game.ever >= 1 && game.ever > (mine?.score ?? 0)))) {
         const row = { person_id: personId, score: game.ever, folds: game.folds, trophies: game.trophies.length, updated_at: new Date().toISOString() };
         const { error } = await db.from('calzone_scores').upsert(row);
         if (error) throw error;
         rows = [...rows.filter((r) => r !== mine), row];
       }
+      if (restarted) localStorage.removeItem('rankingReset');
+      rows = rows.filter((r) => r.score >= 1);
       show(rows);
       note(rows.length ? 'Total de calzones produits. Mis à jour toutes les 30 secondes.' : 'Personne pour l’instant. Plie le premier calzone !');
     } catch (error) {
@@ -49,6 +52,8 @@
       note(['42P01', 'PGRST205'].includes(error.code) ? 'Le classement arrive bientôt.' : 'Classement indisponible pour l’instant. Ta partie, elle, continue.');
     } finally { busy = false; }
   }
+  // Appelé par « Tout recommencer à zéro » : le score repart de zéro au classement aussi.
+  window.restartRanking = () => { localStorage.setItem('rankingReset', '1'); update(); };
   update();
   setInterval(update, 30000);
   document.addEventListener('visibilitychange', update);
