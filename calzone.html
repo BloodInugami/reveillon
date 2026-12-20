@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="light dark">
+  <title>L'Empire du calzone</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥟</text></svg>">
+  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="calzone.css?v=1">
+  <script src="calzone.js?v=1" defer></script>
+</head>
+<body>
+  <main>
+    <a class="back" href="./">← Retour aux courses</a>
+    <h1>L'Empire du calzone</h1>
+    <p id="news" class="muted small"></p>
+    <div class="score">
+      <strong id="count">0</strong> <span id="unit">calzone</span>
+      <div id="rate" class="muted small"></div>
+      <div id="boost" class="tag small"></div>
+    </div>
+    <div class="oven">
+      <button id="big" type="button" aria-label="Plier un calzone">
+        <svg viewBox="0 0 200 130" aria-hidden="true">
+          <path d="M12 104 A88 92 0 0 1 188 104 Q100 124 12 104Z" fill="#e2a04a" stroke="#9c5a1c" stroke-width="5" stroke-linejoin="round"/>
+          <path d="M22 98 A78 80 0 0 1 178 98" fill="none" stroke="#f6cf8b" stroke-width="7" stroke-linecap="round" stroke-dasharray="3 15"/>
+          <path d="M66 62l10 16M96 52l4 20M130 60l-8 17" stroke="#9c5a1c" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="52" cy="88" r="5" fill="#c8792c"/><circle cx="146" cy="86" r="6" fill="#c8792c"/><circle cx="112" cy="92" r="4" fill="#c8792c"/>
+          <path d="M88 110q8 12 15 1q6 8 11-2" fill="#c63d27"/>
+        </svg>
+      </button>
+      <button id="golden" type="button" hidden aria-label="Attraper le calzone doré">🌟</button>
+    </div>
+    <section id="upgrades-box" hidden><h2>Améliorations</h2><div id="upgrades" class="stack"></div></section>
+    <section>
+      <div class="row"><h2>L'équipe</h2><button id="bulk" class="link" type="button"></button></div>
+      <div id="makers" class="stack"></div>
+    </section>
+    <section class="card">
+      <h2>Replier l'univers</h2>
+      <p id="fold-text" class="small"></p>
+      <button id="fold" class="btn" type="button">Replier l'univers</button>
+    </section>
+    <section><h2 id="trophies-title"></h2><div id="trophies" class="trophies"></div></section>
+    <p class="center"><button id="reset" class="link danger" type="button">Tout recommencer à zéro</button></p>
+    <p class="center small muted">La partie est gardée sur ce téléphone. L'équipe travaille même quand tu n'es pas là, à moitié vitesse, pendant 8 heures au plus.</p>
+  </main>
+  <div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

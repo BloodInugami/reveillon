@@ -1,0 +1,27 @@
+main { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
+.back { display: inline-block; padding: .6rem 0; color: var(--accent); font-weight: 600; }
+#news { min-height: 2.9em; }
+.score { text-align: center; }
+#count { font-size: 2rem; font-variant-numeric: tabular-nums; }
+#boost { min-height: 1.4em; }
+.oven { position: relative; display: grid; place-items: center; height: 200px; }
+#big { width: min(70vw, 260px); border: 0; background: none; padding: 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; }
+#big svg { display: block; width: 100%; filter: drop-shadow(0 6px 8px rgb(0 0 0 / .25)); transition: transform .08s; }
+#big:active svg { transform: scale(.94); }
+#golden { position: absolute; width: 60px; height: 60px; border: 0; background: none; font-size: 2.4rem; padding: 0; }
+.plus { position: absolute; pointer-events: none; font-weight: 700; color: var(--accent); animation: up .8s ease-out forwards; }
+@keyframes up { to { transform: translateY(-60px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .plus { display: none; } #big svg { transition: none; } }
+.maker { display: grid; grid-template-columns: 2.2rem 1fr auto; gap: .1rem .6rem; align-items: center; width: 100%; padding: .7rem .9rem; text-align: left; background: var(--card); border: 1px solid var(--field); border-radius: 14px; }
+.maker .icon { font-size: 1.5rem; }
+.maker .owned { font-size: 1.3rem; font-weight: 700; color: var(--muted); }
+.maker .info { display: block; }
+.maker[aria-disabled="true"] { border-color: var(--line); cursor: default; }
+.maker[aria-disabled="true"] .cost { color: var(--muted); font-weight: 400; }
+.maker .cost { color: var(--accent); font-weight: 600; }
+.row h2 { margin: 1.25rem 0 .5rem; }
+.card h2 { margin-top: 0; }
+.trophies { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.trophy { padding: .6rem .75rem; border: 1px dashed var(--line); border-radius: 12px; font-size: .85rem; color: var(--muted); }
+.trophy.won { border: 1px solid var(--accent); background: var(--soft); color: var(--text); }
+#makers { margin-bottom: 1.25rem; }

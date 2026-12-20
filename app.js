@@ -9,7 +9,7 @@ const FILTERS = [['all', 'Tout'], ['family', 'Ma famille'], ['me', 'Moi'], ['non
 
 const $ = (id) => document.getElementById(id);
 const db = supabase.createClient(CONFIG.url, CONFIG.key);
-const state = { families: [], people: [], items: [], tab: 'courses', filter: 'all', facts: [], fact: null };
+const state = { families: [], people: [], items: [], meals: [], dishes: [], tab: 'courses', filter: 'all', facts: [], fact: null };
 let channel = null;
 
 // ---------- Petits outils ----------
@@ -124,12 +124,14 @@ async function enter() {
 
 // ---------- Données et temps réel ----------
 async function load() {
-  const [families, people, items] = await Promise.all([
+  const [families, people, items, meals, dishes] = await Promise.all([
     ask(db.from('families').select('*').order('sort_order')),
     ask(db.from('people').select('*')),
     ask(db.from('shopping_items').select('*')),
+    ask(db.from('meals').select('*')),
+    ask(db.from('dishes').select('*')),
   ]);
-  Object.assign(state, { families, people, items });
+  Object.assign(state, { families, people, items, meals, dishes });
 }
 async function refresh() {
   try { await load(); render(); } catch (error) { console.error(error); }
@@ -150,6 +152,11 @@ function subscribe() {
       if (p.eventType === 'DELETE') dropItem(p.old.id); else putItem(p.new);
       render();
     })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'dishes' }, (p) => {
+      if (p.eventType === 'DELETE') dropDish(p.old.id); else putDish(p.new);
+      render();
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'meals' }, refresh)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'families' }, refresh)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'people' }, refresh)
     .subscribe((status) => {
@@ -180,7 +187,9 @@ function render() {
     else $('tabs').children[i].removeAttribute('aria-current');
   });
   if (state.tab === 'courses') renderShopping();
-  else $('app').replaceChildren(...(state.tab === 'groupe' ? viewGroup() : viewSoon()));
+  else if (state.tab === 'plats') renderDishes();
+  else if (state.tab === 'menus') renderMenus();
+  else $('app').replaceChildren(...viewGroup());
   if (focused && !document.activeElement?.dataset?.focus) {
     document.querySelector(`[data-focus="${focused}"]`)?.focus({ preventScroll: true });
   }
@@ -192,13 +201,6 @@ function showWho() {
     h('p', { className: 'muted' }, 'Ton choix est gardé sur ce téléphone. Tu pourras le changer dans l’onglet Groupe.'),
     h('div', { className: 'stack' }, state.people.filter((p) => !p.is_child).sort(byName).map((p) =>
       h('button', { className: 'btn', onclick() { store.set('personId', p.id); render(); scrollTo(0, 0); } }, p.name))));
-}
-
-function viewSoon() {
-  const menus = state.tab === 'menus';
-  return [h('h1', {}, menus ? 'Menus' : 'Plats'), h('div', { className: 'card center' },
-    h('p', {}, h('strong', {}, 'Bientôt disponible')),
-    h('p', { className: 'muted' }, menus ? 'Tu pourras y voir les repas, jour par jour.' : 'Tu pourras y proposer des plats et piocher des recettes.'))];
 }
 
 // ---------- Rayon deviné d'après le nom ----------
@@ -489,7 +491,8 @@ function renderShopping() {
   sync(shop.list, nodes);
   if (shop.shownFact !== state.fact) {
     shop.shownFact = state.fact;
-    shop.fact.replaceChildren(viewFact());
+    shop.fact.replaceChildren(viewFact(), h('a', { className: 'card game-link', href: 'calzone.html' },
+      h('strong', {}, '🥟 Pause calzone'), h('span', { className: 'small muted' }, 'Un petit jeu pour attendre que le four chauffe')));
   }
 }
 
@@ -529,6 +532,261 @@ async function remove(item) {
     render();
     failed(error);
   }
+}
+
+// ---------- Plats et menus ----------
+const CATEGORIES = ['apéro', 'entrée', 'plat', 'dessert', 'boisson', 'autre'];
+const SLOTS = ['petit-déjeuner', 'brunch', 'déjeuner', 'apéro', 'dîner', 'réveillon'];
+const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const dayName = (date, options = { weekday: 'long', day: 'numeric', month: 'long' }) =>
+  capital(new Date(`${date}T12:00`).toLocaleDateString('fr-FR', options).replace(/(^|\s)1(?=\s|$)/, '$11er'));
+const sortedMeals = () => [...state.meals].sort((a, b) => a.date.localeCompare(b.date) || SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot));
+const mealName = (m) => m.label || capital(m.slot);
+const byCategory = (a, b) => CATEGORIES.indexOf(a.category) - CATEGORIES.indexOf(b.category) || byName(a, b);
+
+function putDish(row) {
+  const i = state.dishes.findIndex((d) => d.id === row.id);
+  if (i < 0) state.dishes.push(row); else state.dishes[i] = row;
+}
+function dropDish(id) { state.dishes = state.dishes.filter((d) => d.id !== id); }
+
+const categoryOptions = () => CATEGORIES.map((c) => option(c, capital(c)));
+const mealOptions = () => [option('', 'Repas : à voir'), ...sortedMeals().map((m) =>
+  option(m.id, `${dayName(m.date, { weekday: 'short', day: 'numeric' })} · ${mealName(m)}`))];
+const cookOptions = () => [option('', 'Cuisine : à voir'), ...state.families.map((f) => option(f.id, f.name))];
+
+async function addDish(row) {
+  putDish(await ask(db.from('dishes').insert({ ...row, created_by: me().id }).select().single()));
+  render();
+  toast(`${row.name} : ajouté`);
+}
+
+async function patchDish(dish, change) {
+  putDish({ ...dish, ...change });
+  render();
+  try {
+    const row = await ask(db.from('dishes').update(change).eq('id', dish.id).select().maybeSingle());
+    if (row) putDish(row); else { dropDish(dish.id); toast('Ce plat vient d’être supprimé.'); }
+  } catch (error) {
+    const now = state.dishes.find((d) => d.id === dish.id);
+    if (now) putDish({ ...now, ...Object.fromEntries(Object.keys(change).map((k) => [k, dish[k]])) });
+    failed(error);
+  }
+  render();
+}
+
+async function removeDish(dish) {
+  editor = null;
+  if (!dish) return render();
+  dropDish(dish.id);
+  render();
+  try {
+    await ask(db.from('dishes').delete().eq('id', dish.id));
+    toast(`${dish.name} : supprimé`, ['Annuler', async () => {
+      try {
+        putDish(await ask(db.from('dishes').insert(dish).select().single()));
+        render();
+      } catch (error) { failed(error); }
+    }]);
+  } catch (error) {
+    putDish(dish);
+    render();
+    failed(error);
+  }
+}
+
+// Formulaire d'ajout d'une ligne. « extra » : champs montrés dès qu'on écrit un nom.
+function dishForm(key, placeholder, extra, values) {
+  const name = h('input', { 'aria-label': placeholder, placeholder, 'data-focus': `dish-${key}`, maxLength: 120, autocomplete: 'off', enterKeyHint: 'done' });
+  const details = extra.length ? h('div', { className: 'fields', hidden: true }, extra) : null;
+  if (details) name.addEventListener('input', () => { details.hidden = !name.value.trim(); });
+  return h('form', {
+    noValidate: true,
+    async onsubmit(e) {
+      e.preventDefault();
+      const text = name.value.trim();
+      if (!text) return name.focus();
+      const row = { name: text, ...values() };
+      name.value = '';
+      if (details) details.hidden = true;
+      name.focus();
+      try { await addDish(row); } catch (error) {
+        if (!name.value) { name.value = text; if (details) details.hidden = false; }
+        failed(error);
+      }
+    },
+  }, h('div', { className: 'addline' }, name, h('button', { className: 'btn primary', 'aria-label': 'Ajouter le plat' }, '+')), details ?? '');
+}
+
+// Lien de recette : seuls http et https sont acceptés.
+function cleanUrl(text) {
+  const t = text.trim();
+  if (!t) return null;
+  try {
+    const url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(t) ? t : `https://${t}`);
+    return ['http:', 'https:'].includes(url.protocol) && url.hostname.includes('.') ? url.href : undefined;
+  } catch { return undefined; }
+}
+
+function openDish(dish) {
+  closeEditor();
+  const id = dish.id;
+  const current = () => state.dishes.find((d) => d.id === id);
+  const save = (change) => { const d = current(); if (d) patchDish(d, change); };
+  const field = (tag, key, label, props = {}) => h(tag, { 'aria-label': label, placeholder: label, 'data-focus': `dish-edit-${key}`, autocomplete: 'off', ...props });
+  const f = {
+    name: field('input', 'name', 'Nom du plat', { maxLength: 120, enterKeyHint: 'done' }),
+    category: h('select', { 'aria-label': 'Type de plat', 'data-focus': 'dish-edit-category' }),
+    meal: h('select', { 'aria-label': 'Repas', 'data-focus': 'dish-edit-meal' }),
+    cook: h('select', { 'aria-label': 'Qui cuisine ?', 'data-focus': 'dish-edit-cook' }),
+    tags: field('input', 'tags', 'Étiquettes : sans gluten, noix…', { enterKeyHint: 'done' }),
+    url: field('input', 'url', 'Lien de la recette', { inputMode: 'url', autocapitalize: 'none', enterKeyHint: 'done' }),
+    text: field('textarea', 'text', 'Recette ou notes', { rows: 3 }),
+  };
+  const info = h('p', { className: 'small muted' });
+  f.name.addEventListener('change', () => {
+    const name = f.name.value.trim();
+    if (name) save({ name }); else f.name.value = current()?.name ?? '';
+  });
+  f.category.addEventListener('change', () => save({ category: f.category.value }));
+  f.meal.addEventListener('change', () => save({ meal_id: f.meal.value || null }));
+  f.cook.addEventListener('change', () => save({ cook_family_id: f.cook.value || null }));
+  f.tags.addEventListener('change', () => save({ tags: [...new Set(f.tags.value.split(',').map((t) => t.trim()).filter(Boolean))] }));
+  f.text.addEventListener('change', () => save({ recipe_text: f.text.value.trim() || null }));
+  f.url.addEventListener('change', () => {
+    const url = cleanUrl(f.url.value);
+    if (url === undefined) { toast('Ce lien n’a pas l’air valide.'); f.url.value = current()?.recipe_url ?? ''; } else save({ recipe_url: url });
+  });
+
+  const el = h('li', {
+    className: 'editing',
+    onkeydown(e) {
+      if (e.key === 'Escape' || (e.key === 'Enter' && e.target.tagName === 'INPUT')) { e.preventDefault(); closeEditor(); render(); }
+    },
+  }, h('div', { className: 'editbox wide' }, f.name,
+    h('div', { className: 'fields' }, f.category, f.meal, f.cook, f.tags), f.url, f.text, info,
+    h('div', { className: 'row' },
+      h('button', { className: 'link danger', onclick: () => removeDish(current()) }, 'Supprimer'),
+      h('button', { className: 'link', onclick() { closeEditor(); render(); } }, 'Replier'))));
+  editor = {
+    id, el, name: dish.name, category: dish.category, meal_id: dish.meal_id,
+    fill(d) {
+      const idle = (x) => document.activeElement !== x;
+      if (idle(f.name)) f.name.value = d.name;
+      if (idle(f.category)) setOptions(f.category, categoryOptions(), d.category);
+      if (idle(f.meal)) setOptions(f.meal, mealOptions(), d.meal_id ?? '');
+      if (idle(f.cook)) setOptions(f.cook, cookOptions(), d.cook_family_id ?? '');
+      if (idle(f.tags)) f.tags.value = d.tags.join(', ');
+      if (idle(f.url)) f.url.value = d.recipe_url ?? '';
+      if (idle(f.text)) f.text.value = d.recipe_text ?? '';
+      info.textContent = person(d.created_by) ? `Proposé par ${person(d.created_by).name}` : '';
+    },
+  };
+  render();
+}
+
+// Lignes gardées d'un affichage à l'autre, comme pour les courses.
+const dishRows = new Map();
+function dishRow(dish, view) {
+  const meal = state.meals.find((m) => m.id === dish.meal_id);
+  const place = meal ? `${dayName(meal.date, { weekday: 'long' })} · ${mealName(meal)}` : 'À placer';
+  const meta = [view === 'menus' ? capital(dish.category) : place,
+    family(dish.cook_family_id) && `Cuisine : ${family(dish.cook_family_id).name}`].filter(Boolean).join(' · ');
+  const toPlace = view === 'menus' && !dish.meal_id;
+  const content = JSON.stringify([dish, meta, toPlace && sortedMeals()]);
+  const kept = dishRows.get(`${view}:${dish.id}`);
+  if (kept?.content === content) return kept.el;
+  const select = toPlace && h('select', {
+    className: 'place', 'aria-label': `Repas pour ${dish.name}`, 'data-focus': `place-${dish.id}`,
+    onchange: (e) => patchDish(dish, { meal_id: e.target.value || null }),
+  }, mealOptions());
+  const el = h('li', { className: 'dish' },
+    h('button', { className: 'item', 'aria-expanded': 'false', 'data-focus': `dish-row-${dish.id}`, onclick: () => openDish(dish) },
+      h('span', { className: 'name' }, dish.name), h('span', { className: 'meta' }, meta),
+      dish.tags.length > 0 && h('span', { className: 'meta tag' }, dish.tags.join(' · '))),
+    dish.recipe_url && /^https?:/.test(dish.recipe_url) && h('a', {
+      className: 'recipe-link', href: dish.recipe_url, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `Recette : ${dish.name}`,
+    }, '🔗'),
+    select);
+  dishRows.set(`${view}:${dish.id}`, { content, el });
+  return el;
+}
+
+// Renvoie les plats avec leur « place », figée pour celui qui est ouvert.
+function placedDishes(view) {
+  const edited = editor && state.dishes.find((d) => d.id === editor.id);
+  if (editor && !edited) { editor = null; toast('Ce plat vient d’être supprimé.'); }
+  if (edited) editor.fill(edited);
+  return state.dishes.map((dish) => ({ place: dish === edited ? editor : dish, el: () => (dish === edited ? editor.el : dishRow(dish, view)) }))
+    .sort((a, b) => byCategory(a.place, b.place));
+}
+
+let dishView = null;
+function renderDishes() {
+  if (!dishView) {
+    const category = h('select', { 'aria-label': 'Type de plat' }, categoryOptions());
+    category.value = 'plat';
+    const meal = h('select', { 'aria-label': 'Repas' });
+    const cook = h('select', { 'aria-label': 'Qui cuisine ?' });
+    const form = dishForm('new', 'Proposer un plat…', [category, meal, cook], () => (
+      { category: category.value, meal_id: meal.value || null, cook_family_id: cook.value || null }));
+    form.className = 'addbar';
+    dishView = { form, meal, cook, list: h('div'), sections: new Map() };
+  }
+  const v = dishView;
+  if (!v.list.isConnected) $('app').replaceChildren(h('h1', {}, 'Plats'), v.form, v.list);
+  if (document.activeElement !== v.meal) setOptions(v.meal, mealOptions(), state.meals.some((m) => m.id === v.meal.value) ? v.meal.value : '');
+  if (document.activeElement !== v.cook) setOptions(v.cook, cookOptions(), family(v.cook.value) ? v.cook.value : '');
+  const rows = placedDishes('plats');
+  const nodes = CATEGORIES.filter((c) => rows.some((r) => r.place.category === c)).map((c) => {
+    if (!v.sections.has(c)) {
+      const ul = h('ul', { className: 'items' });
+      v.sections.set(c, { ul, el: h('section', {}, h('h2', {}, { plat: 'Plats', autre: 'Autres' }[c] ?? `${capital(c)}s`), ul) });
+    }
+    const s = v.sections.get(c);
+    sync(s.ul, rows.filter((r) => r.place.category === c).map((r) => r.el()));
+    return s.el;
+  });
+  if (!rows.length) nodes.push(h('p', { className: 'card center muted empty' }, 'Aucun plat pour l’instant. Propose le premier !'));
+  sync(v.list, nodes);
+}
+
+const SLOT_CATEGORY = { apéro: 'apéro' };
+const menuView = { list: h('div'), days: new Map(), meals: new Map(), waiting: null };
+function renderMenus() {
+  const v = menuView;
+  if (!v.list.isConnected) {
+    $('app').replaceChildren(h('h1', {}, 'Menus'),
+      h('p', { className: 'muted' }, 'Ajoute un plat dans un repas, ou touche un plat pour le changer de repas.'), v.list);
+  }
+  const rows = placedDishes('menus');
+  const waiting = rows.filter((r) => !state.meals.some((m) => m.id === r.place.meal_id));
+  v.waiting ??= (() => { const ul = h('ul', { className: 'items' }); return { ul, el: h('section', {}, h('h2', {}, 'À placer dans un repas'), ul) }; })();
+  sync(v.waiting.ul, waiting.map((r) => r.el()));
+
+  const dates = [...new Set(sortedMeals().map((m) => m.date))];
+  const days = dates.map((date) => {
+    if (!v.days.has(date)) v.days.set(date, h('section', {}));
+    const cards = sortedMeals().filter((m) => m.date === date).map((m) => {
+      if (!v.meals.has(m.id)) {
+        const c = { title: h('h3'), ul: h('ul', { className: 'items plain' }) };
+        c.el = h('div', { className: 'card meal' }, c.title, c.ul, dishForm(m.id, 'Ajouter un plat…', [], () => (
+          { category: SLOT_CATEGORY[m.slot] ?? 'plat', meal_id: m.id })));
+        v.meals.set(m.id, c);
+      }
+      const c = v.meals.get(m.id);
+      c.title.textContent = mealName(m);
+      const list = rows.filter((r) => r.place.meal_id === m.id).map((r) => r.el());
+      c.ul.hidden = !list.length;
+      sync(c.ul, list);
+      return c.el;
+    });
+    const day = v.days.get(date);
+    if (!day.firstChild) day.append(h('h2', { className: 'day' }, dayName(date)));
+    sync(day, [day.firstChild, ...cards]);
+    return day;
+  });
+  sync(v.list, [...(waiting.length ? [v.waiting.el] : []), ...days]);
 }
 
 // ---------- Anecdotes ----------

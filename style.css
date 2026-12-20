@@ -97,3 +97,16 @@ input, select {
 .link.danger { color: var(--danger); }
 .family-name { margin: 0; font-weight: 600; }
 .empty { margin-top: 1rem; }
+
+/* Plats et menus */
+textarea { display: block; width: 100%; padding: .6rem .75rem; border: 1px solid var(--field); border-radius: 12px; background: var(--card); color: inherit; font: inherit; resize: vertical; }
+.editbox.wide { padding-left: .75rem; }
+.editbox > input ~ input, .editbox > textarea { margin-top: .5rem; font-weight: 400; }
+.dish { flex-wrap: wrap; }
+.dish .item { padding-left: .9rem; }
+.recipe-link { flex: none; width: 52px; display: grid; place-items: center; text-decoration: none; font-size: 1.15rem; }
+.dish .place { margin: 0 .9rem .8rem; }
+h2.day { font-size: 1.15rem; margin-top: 1.75rem; }
+h3 { font-size: 1rem; margin: 0 0 .6rem; }
+.meal .items.plain { margin-bottom: .75rem; border-radius: 12px; background: var(--bg); }
+.game-link { display: grid; gap: .15rem; color: inherit; text-decoration: none; }
