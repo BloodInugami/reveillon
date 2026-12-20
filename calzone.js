@@ -35,7 +35,7 @@ const TROPHIES = [
   ['milliard', 'Un chacun', '8 milliards de calzones', (g) => g.ever >= 8e9],
   ['billion', 'Trop, c’est trop', '1 billion de calzones', (g) => g.ever >= 1e12],
   ['nonnas', 'Conseil des nonnas', 'Réunir 20 nonnas', (g) => g.owned.nonna >= 20],
-  ['complet', 'Équipe au complet', 'Avoir un membre de chaque', (g) => MAKERS.every((m) => g.owned[m.id] > 0)],
+  ['complet', 'Équipe au complet', 'Recruter un membre de chaque sorte', (g) => MAKERS.every((m) => g.owned[m.id] > 0)],
   ['dore', 'Doigts d’or', 'Attraper un calzone doré', (g) => g.golden >= 1],
   ['dore10', 'Chasse au trésor', 'Attraper 10 calzones dorés', (g) => g.golden >= 10],
   ['pli', 'Big Bang inversé', 'Replier l’univers', (g) => g.folds >= 1],
