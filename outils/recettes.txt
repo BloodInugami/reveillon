@@ -1,0 +1,617 @@
+# Format : @Nom | catégorie | type de plat | minutes | portions | mots-clés | lien
+# Ingrédients : nom : quantité unité : rayon (L légumes, B boulangerie, F frais, S épicerie salée, U épicerie sucrée, G surgelés, O boissons)
+# Étapes : lignes commençant par >
+@Houmous et crudités | apéro | apéro | 20 | 8 | hummus houmos pois chiches dip tartinade legumes croquer |
+Pois chiches cuits : 500 g : S
+Tahin (purée de sésame) : 80 g : S
+Citrons : 2 pièce : L
+Ail : 1 gousse : L
+Huile d'olive : 40 ml : S
+Cumin : 3 g : S
+Carottes : 500 g : L
+Concombres : 1 pièce : L
+> Égoutter et rincer les pois chiches.
+> Mixer avec le tahin, le jus des citrons, l'ail, le cumin, du sel et un peu d'eau froide jusqu'à obtenir une crème lisse.
+> Verser l'huile d'olive dessus et servir avec les légumes coupés en bâtonnets.
+@Guacamole | apéro | apéro | 15 | 8 | avocat mexicain dip chips tortilla |
+Avocats : 4 pièce : L
+Citrons verts : 2 pièce : L
+Oignons rouges : 0.5 pièce : L
+Tomates : 2 pièce : L
+Coriandre fraîche : 0.5 botte : L
+Chips de maïs : 300 g : S
+> Écraser la chair des avocats à la fourchette avec le jus des citrons verts et du sel.
+> Ajouter l'oignon haché, la tomate en petits dés et la coriandre ciselée.
+> Servir aussitôt avec les chips.
+@Rillettes de la mer | apéro | apéro | 15 | 8 | thon poisson tartinade algues pois chiches tunaise | https://vegan-pratique.fr/recettes/rillettes-de-la-mer/
+Pois chiches cuits : 400 g : S
+Mayonnaise végétale : 100 g : S
+Algues en paillettes : 8 g : S
+Échalotes : 1 pièce : L
+Citrons : 1 pièce : L
+Câpres : 30 g : S
+Baguette : 2 pièce : B
+> Écraser grossièrement les pois chiches égouttés à la fourchette.
+> Mélanger avec la mayonnaise, les algues, l'échalote hachée, les câpres et le jus du citron. Poivrer.
+> Garder au frais et servir sur des tranches de baguette grillées.
+@Rillettes d'artichauts | apéro | apéro | 15 | 8 | tartinade artichaut dip | https://vegan-pratique.fr/recettes/rillettes-dartichauts/
+Cœurs d'artichaut en conserve : 400 g : S
+Noix de cajou : 60 g : S
+Ail : 1 gousse : L
+Citrons : 1 pièce : L
+Huile d'olive : 30 ml : S
+Persil : 0.5 botte : L
+Baguette : 2 pièce : B
+> Faire tremper les noix de cajou 15 minutes dans de l'eau bouillante, puis les égoutter.
+> Les mixer avec l'ail, le jus du citron et l'huile.
+> Ajouter les artichauts bien égouttés et le persil, mixer par à-coups pour garder des morceaux. Servir frais avec la baguette.
+@Caviar d'aubergine | apéro | apéro | 50 | 8 | aubergines tartinade dip mediterraneen | https://vegan-pratique.fr/recettes/caviar-daubergine/
+Aubergines : 3 pièce : L
+Ail : 2 gousse : L
+Citrons : 1 pièce : L
+Huile d'olive : 50 ml : S
+Cumin : 2 g : S
+Baguette : 2 pièce : B
+> Couper les aubergines en deux, les quadriller, les huiler et les cuire 35 à 40 minutes à 200 °C.
+> Récupérer la chair et l'écraser avec l'ail pressé, le jus du citron, le cumin, l'huile et du sel.
+> Laisser refroidir et servir avec la baguette.
+@Faux gras végétal | apéro | apéro | 30 | 10 | foie gras fete noel terrine pate toast | https://www.youtube.com/watch?v=ePMymVKh0mk
+Noix de cajou : 200 g : S
+Huile de coco désodorisée : 80 g : S
+Miso blanc : 30 g : S
+Champignons de Paris : 150 g : L
+Échalotes : 1 pièce : L
+Cognac : 20 ml : O
+Quatre-épices : 2 g : S
+Pain de mie : 20 tranche : B
+> La veille, faire tremper les noix de cajou 20 minutes dans de l'eau bouillante, puis les égoutter.
+> Faire revenir l'échalote et les champignons jusqu'à évaporation de l'eau, verser le cognac et laisser réduire.
+> Mixer très finement avec les noix de cajou, l'huile de coco fondue, le miso, les épices et du poivre.
+> Verser dans un petit moule et laisser prendre une nuit au frais. Servir en tranches sur du pain grillé.
+@Blinis et tarama végétal | apéro | apéro | 45 | 8 | poisson oeufs rose tartinade fete | https://faismoicroquer.com/tarama-vegan-pour-vegetaliser-vos-menus-de-fetes/
+Farine : 250 g : U
+Levure chimique : 1 sachet : U
+Lait végétal : 300 ml : F
+Yaourts de soja nature : 1 pièce : F
+Tofu soyeux : 300 g : F
+Algues en paillettes : 8 g : S
+Citrons : 1 pièce : L
+Huile de tournesol : 80 ml : S
+Betteraves cuites : 30 g : L
+> Mélanger la farine, la levure, une pincée de sel, le lait végétal et le yaourt. Laisser reposer 15 minutes.
+> Cuire de petites galettes à la poêle, 2 minutes par face.
+> Mixer le tofu soyeux avec le jus du citron, les algues, la betterave et du sel, puis verser l'huile en filet pour épaissir.
+> Réserver la crème au frais une heure et servir avec les blinis tièdes.
+@Tarte soleil | apéro | apéro | 40 | 8 | feuilletee pesto tapenade torsades tomates sechees | https://veganchloe.fr/apero-vegan-facile-la-tarte-soleil/
+Pâte feuilletée sans beurre : 2 pièce : F
+Tomates séchées à l'huile : 150 g : S
+Olives noires dénoyautées : 80 g : S
+Ail : 1 gousse : L
+Lait végétal : 20 ml : F
+Graines de sésame : 10 g : S
+> Mixer les tomates séchées avec les olives et l'ail.
+> Étaler sur la première pâte, couvrir avec la seconde et poser un verre au centre.
+> Couper des rayons jusqu'au verre, puis torsader chaque rayon deux fois. Retirer le verre.
+> Badigeonner de lait végétal, parsemer de sésame et cuire 25 minutes à 190 °C.
+@Feuilletés façon escargots | apéro | apéro | 40 | 8 | escargot champignons beurre persille ail bourgogne | https://www.healthyjulia.com/2024/12/mini-feuilletes-facon-escargots-la.html
+Pâte feuilletée sans beurre : 2 pièce : F
+Champignons de Paris : 400 g : L
+Margarine végétale : 100 g : F
+Ail : 4 gousse : L
+Persil : 1 botte : L
+> Mélanger la margarine molle avec l'ail pressé, le persil haché et du sel.
+> Poêler les petits champignons 8 minutes, jusqu'à évaporation de l'eau.
+> Découper des ronds de pâte, garnir chacun d'un champignon et d'une noisette de beurre persillé, puis refermer à moitié.
+> Cuire 18 à 20 minutes à 200 °C.
+@Feuilletés à la saucisse végétale | apéro | apéro | 35 | 8 | saucisses roules hot dog knacki enfants | https://deliacious.com/2021/02/feuilletes-a-la-saucisse-vegan.html
+Pâte feuilletée sans beurre : 2 pièce : F
+Saucisses végétales : 8 pièce : F
+Moutarde : 40 g : S
+Lait végétal : 20 ml : F
+Graines de sésame : 10 g : S
+> Couper la pâte en bandes de la largeur des saucisses et les tartiner de moutarde.
+> Rouler les saucisses dedans et couper en bouchées.
+> Dorer au lait végétal, parsemer de sésame et cuire 20 minutes à 200 °C.
+
+@Velouté de butternut et panais | entrée | entrée | 45 | 8 | soupe courge potimarron potage | https://barbarafrenchvegan.com/soupe-vegetalienne-cremeuse-au-butternut-et-panais-vegan-creamy-butternut-and-parnship-soup/
+Butternut : 1.5 kg : L
+Panais : 500 g : L
+Oignons : 2 pièce : L
+Bouillon de légumes : 2 cube : S
+Crème de soja : 200 ml : F
+Huile d'olive : 30 ml : S
+> Faire revenir les oignons émincés dans l'huile.
+> Ajouter la butternut et les panais en morceaux, couvrir d'eau, ajouter le bouillon et cuire 25 minutes.
+> Mixer avec la crème et ajuster le sel et le poivre.
+@Velouté de châtaignes | entrée | entrée | 35 | 8 | soupe marrons potage fete noel | https://deliacious.com/2018/12/veloute-chataigne.html
+Châtaignes cuites : 800 g : S
+Poireaux : 1 pièce : L
+Pommes de terre : 300 g : L
+Bouillon de légumes : 2 cube : S
+Crème de soja : 200 ml : F
+Huile d'olive : 30 ml : S
+> Faire fondre le poireau émincé dans l'huile.
+> Ajouter les pommes de terre en dés, les châtaignes, 1,5 litre d'eau et le bouillon. Cuire 20 minutes.
+> Garder quelques châtaignes, mixer le reste avec la crème et servir avec les morceaux dessus.
+@Terrine de champignons | entrée | entrée | 60 | 8 | pate campagne forestier tranche | https://www.lafeestephanie.com/2016/11/pate-de-champignons-une-recette-vegan.html
+Champignons de Paris : 600 g : L
+Tofu fumé : 200 g : F
+Noisettes : 80 g : S
+Échalotes : 3 pièce : L
+Ail : 2 gousse : L
+Sauce soja : 30 ml : S
+Flocons d'avoine : 80 g : U
+Huile d'olive : 30 ml : S
+> Poêler les échalotes, l'ail et les champignons jusqu'à évaporation de l'eau.
+> Mixer grossièrement avec le tofu, les flocons, la sauce soja et du poivre. Ajouter les noisettes concassées.
+> Tasser dans un moule à cake huilé et cuire 35 minutes à 180 °C.
+> Laisser refroidir complètement avant de démouler et de trancher.
+@Cassolettes de poireaux et champignons | entrée | entrée | 35 | 8 | cassolette poireau creme moutarde ramequin | https://lesmarottesdemarie.com/2021/03/14/cassolettes-de-poireaux-champignons-et-moutarde/
+Poireaux : 5 pièce : L
+Champignons de Paris : 500 g : L
+Crème de soja : 300 ml : F
+Moutarde : 30 g : S
+Chapelure : 60 g : S
+Huile d'olive : 40 ml : S
+> Faire fondre les poireaux émincés 15 minutes dans l'huile, à couvert.
+> Ajouter les champignons en lamelles et cuire encore 8 minutes sans couvercle.
+> Mélanger avec la crème et la moutarde, saler, poivrer et répartir en ramequins.
+> Parsemer de chapelure et gratiner 10 minutes à 200 °C.
+@Salade de fenouil, orange et menthe | entrée | entrée | 15 | 8 | agrumes fraicheur crudites | https://vegan-pratique.fr/recettes/salade-de-fenouil-menthe-et-orange/
+Fenouils : 3 pièce : L
+Oranges : 4 pièce : L
+Menthe fraîche : 1 botte : L
+Huile d'olive : 50 ml : S
+Citrons : 1 pièce : L
+Olives noires dénoyautées : 80 g : S
+> Émincer les fenouils le plus finement possible et les arroser du jus du citron.
+> Peler les oranges à vif et les couper en tranches.
+> Mélanger avec les olives, la menthe ciselée, l'huile et du sel.
+@Salade de lentilles | entrée | entrée | 35 | 8 | lentille vinaigrette bistrot | https://vegan-pratique.fr/recettes/salade-de-lentilles/
+Lentilles vertes : 400 g : S
+Carottes : 300 g : L
+Échalotes : 2 pièce : L
+Persil : 1 botte : L
+Moutarde : 20 g : S
+Vinaigre de vin : 40 ml : S
+Huile d'olive : 60 ml : S
+Noix : 60 g : S
+> Cuire les lentilles 20 à 25 minutes dans l'eau, avec les carottes en petits dés. Saler en fin de cuisson et égoutter.
+> Préparer une vinaigrette avec la moutarde, le vinaigre, l'huile et les échalotes hachées.
+> Assaisonner les lentilles tièdes, puis ajouter le persil et les noix.
+@Soupe aux lentilles corail | entrée | entrée | 35 | 8 | potage carotte coco curry | https://vegan-pratique.fr/recettes/soupe-aux-lentilles-corail/
+Lentilles corail : 400 g : S
+Carottes : 500 g : L
+Oignons : 2 pièce : L
+Lait de coco : 400 ml : S
+Curry en poudre : 8 g : S
+Bouillon de légumes : 2 cube : S
+Huile d'olive : 30 ml : S
+> Faire revenir les oignons et le curry dans l'huile.
+> Ajouter les carottes en rondelles, les lentilles rincées, 1,5 litre d'eau et le bouillon. Cuire 20 minutes.
+> Ajouter le lait de coco, mixer et saler.
+
+@Raclette végane | plat | plat | 40 | 8 | fromage montagne patates charcuterie |
+Pommes de terre : 2 kg : L
+Fromage végétal à raclette : 1.2 kg : F
+Tofu fumé : 400 g : F
+Charcuterie végétale : 400 g : F
+Champignons de Paris : 300 g : L
+Cornichons : 200 g : S
+Oignons grelots au vinaigre : 150 g : S
+> Cuire les pommes de terre avec leur peau 25 minutes dans l'eau salée.
+> Couper le tofu et les champignons en lamelles, disposer tous les accompagnements sur la table.
+> Faire fondre les tranches de fromage végétal dans l'appareil et les verser sur les pommes de terre.
+@Fondue savoyarde végane | plat | plat | 35 | 8 | fromage montagne suisse caquelon pain |
+Noix de cajou : 400 g : S
+Fromage végétal à fondre : 600 g : F
+Vin blanc sec : 400 ml : O
+Fécule de maïs : 40 g : U
+Levure maltée : 40 g : S
+Ail : 2 gousse : L
+Pain de campagne : 1.4 kg : B
+> Faire tremper les noix de cajou 20 minutes dans de l'eau bouillante, les égoutter, puis les mixer avec 600 ml d'eau, la fécule et la levure maltée.
+> Frotter le caquelon avec l'ail, faire chauffer le vin 3 minutes à petits bouillons.
+> Ajouter la crème de cajou et le fromage, remuer à feu doux jusqu'à ce que la fondue soit lisse et épaisse. Poivrer.
+> Servir avec le pain en cubes. Allonger avec un peu de vin si elle épaissit trop.
+@Tartiflette végane | plat | plat | 70 | 8 | reblochon gratin montagne patates lardons |
+Pommes de terre : 2 kg : L
+Oignons : 4 pièce : L
+Tofu fumé : 400 g : F
+Crème de soja : 400 ml : F
+Fromage végétal à fondre : 500 g : F
+Vin blanc sec : 150 ml : O
+Huile d'olive : 40 ml : S
+> Cuire les pommes de terre 20 minutes à l'eau, puis les couper en rondelles.
+> Faire dorer le tofu en lardons, ajouter les oignons émincés, puis le vin, et laisser réduire.
+> Monter en couches dans un plat avec la crème, terminer par le fromage.
+> Cuire 25 à 30 minutes à 200 °C.
+@Curry de pois chiches au lait de coco | plat | plat | 35 | 8 | indien chana masala riz coco |
+Pois chiches cuits : 1 kg : S
+Lait de coco : 800 ml : S
+Tomates concassées en boîte : 800 g : S
+Oignons : 3 pièce : L
+Ail : 4 gousse : L
+Gingembre frais : 40 g : L
+Curry en poudre : 20 g : S
+Épinards frais : 400 g : L
+Riz basmati : 600 g : S
+Huile d'olive : 40 ml : S
+> Faire revenir les oignons, l'ail et le gingembre hachés dans l'huile, puis ajouter le curry.
+> Ajouter les tomates et les pois chiches égouttés, cuire 10 minutes.
+> Verser le lait de coco et laisser mijoter 10 minutes. Ajouter les épinards à la fin.
+> Servir avec le riz.
+@Dahl de lentilles | plat | plat | 40 | 8 | dal daal indien lentilles corail riz |
+Lentilles corail : 600 g : S
+Lait de coco : 800 ml : S
+Tomates concassées en boîte : 400 g : S
+Oignons : 3 pièce : L
+Ail : 4 gousse : L
+Gingembre frais : 40 g : L
+Curcuma : 5 g : S
+Cumin : 6 g : S
+Riz basmati : 600 g : S
+Huile d'olive : 40 ml : S
+> Faire revenir les oignons, l'ail, le gingembre et les épices dans l'huile.
+> Ajouter les lentilles rincées, les tomates et 1 litre d'eau. Cuire 15 à 20 minutes en remuant.
+> Ajouter le lait de coco, saler et cuire encore 5 minutes. Servir avec le riz.
+@Chili végane | plat | plat | 55 | 8 | chili sin carne con carne mexicain haricots rouges tex mex | https://vegan-pratique.fr/recettes/chili-aux-proteines-de-soja-texturees/
+Haricots rouges cuits : 1 kg : S
+Protéines de soja texturées : 200 g : S
+Tomates concassées en boîte : 1.2 kg : S
+Maïs en boîte : 300 g : S
+Poivrons rouges : 3 pièce : L
+Oignons : 3 pièce : L
+Ail : 4 gousse : L
+Cumin : 8 g : S
+Paprika fumé : 8 g : S
+Piment en poudre : 2 g : S
+Riz long : 600 g : S
+Huile d'olive : 50 ml : S
+> Réhydrater les protéines de soja 10 minutes dans de l'eau bouillante salée, puis les presser.
+> Faire revenir les oignons, l'ail et les poivrons dans l'huile, puis ajouter le soja et les épices.
+> Ajouter les tomates et laisser mijoter 25 minutes. Ajouter les haricots et le maïs, cuire encore 10 minutes.
+> Servir avec le riz. Mettre le piment à part pour les enfants.
+@Lasagnes à la bolognaise de soja | plat | plat | 90 | 8 | lasagne bolognese italien pates bechamel gratin | https://vegan-pratique.fr/recettes/bolognaise-aux-proteines-de-soja-texturees/
+Feuilles de lasagne sans œufs : 500 g : S
+Protéines de soja texturées : 200 g : S
+Coulis de tomate : 1.2 kg : S
+Carottes : 300 g : L
+Oignons : 3 pièce : L
+Ail : 3 gousse : L
+Farine : 80 g : U
+Margarine végétale : 80 g : F
+Lait végétal : 1 l : F
+Fromage végétal râpé : 200 g : F
+Huile d'olive : 50 ml : S
+> Réhydrater le soja 10 minutes dans de l'eau bouillante salée, puis le presser.
+> Faire revenir les oignons, l'ail et les carottes râpées, ajouter le soja puis le coulis. Mijoter 25 minutes.
+> Préparer la béchamel : fondre la margarine, ajouter la farine, puis le lait végétal peu à peu en fouettant.
+> Alterner sauce, lasagnes et béchamel. Finir par la béchamel et le fromage.
+> Cuire 40 minutes à 180 °C et laisser reposer 10 minutes.
+@Seitan bourguignon | plat | plat | 80 | 8 | boeuf bourguignon vin rouge mijote | https://vegan-pratique.fr/recettes/seitan-bourguignon-2/
+Seitan : 1 kg : F
+Vin rouge : 750 ml : O
+Carottes : 800 g : L
+Champignons de Paris : 500 g : L
+Oignons : 3 pièce : L
+Ail : 3 gousse : L
+Tofu fumé : 200 g : F
+Concentré de tomate : 40 g : S
+Farine : 40 g : U
+Bouillon de légumes : 1 cube : S
+Pommes de terre : 1.6 kg : L
+Huile d'olive : 50 ml : S
+> Faire dorer le seitan et le tofu en morceaux dans l'huile, puis réserver.
+> Faire revenir les oignons, l'ail et les carottes, saupoudrer de farine et remuer.
+> Verser le vin et 300 ml d'eau, ajouter le concentré et le bouillon. Mijoter 40 minutes.
+> Ajouter les champignons, le seitan et le tofu, cuire encore 20 minutes. Servir avec les pommes de terre vapeur.
+@Fajitas | plat | plat | 35 | 8 | mexicain tex mex tortillas wraps poivrons | https://vegan-pratique.fr/recettes/fajitas/
+Tortillas de blé : 16 pièce : S
+Haricots rouges cuits : 500 g : S
+Tofu ferme : 500 g : F
+Poivrons rouges : 4 pièce : L
+Oignons : 3 pièce : L
+Avocats : 3 pièce : L
+Citrons verts : 2 pièce : L
+Sauce tomate mexicaine : 300 g : S
+Paprika fumé : 8 g : S
+Cumin : 5 g : S
+Huile d'olive : 40 ml : S
+> Faire dorer le tofu en lanières avec les épices, puis réserver.
+> Faire sauter les poivrons et les oignons en lamelles 10 minutes, ajouter les haricots et le tofu.
+> Écraser les avocats avec le jus des citrons verts.
+> Réchauffer les tortillas et laisser chacun garnir les siennes.
+@Quiche fondante aux poireaux | plat | plat | 70 | 8 | tarte salee poireau flamiche | https://vegan-pratique.fr/recettes/quiche-fondante-aux-poireaux/
+Pâte brisée sans beurre : 2 pièce : F
+Poireaux : 6 pièce : L
+Tofu soyeux : 800 g : F
+Crème de soja : 200 ml : F
+Fécule de maïs : 50 g : U
+Moutarde : 30 g : S
+Levure maltée : 20 g : S
+Huile d'olive : 40 ml : S
+> Faire fondre les poireaux émincés 20 minutes dans l'huile.
+> Mixer le tofu soyeux avec la crème, la fécule, la levure maltée, du sel et du poivre.
+> Étaler les pâtes dans deux moules, tartiner de moutarde, ajouter les poireaux puis la crème.
+> Cuire 40 minutes à 180 °C et laisser tiédir avant de couper.
+@Wellington tofu et champignons | plat | plat | 90 | 8 | boeuf en croute feuillete roti noel fete | https://www.youtube.com/watch?v=z2eQhkbTOaY
+Pâte feuilletée sans beurre : 2 pièce : F
+Tofu fumé : 400 g : F
+Champignons de Paris : 800 g : L
+Châtaignes cuites : 300 g : S
+Échalotes : 4 pièce : L
+Ail : 3 gousse : L
+Épinards frais : 300 g : L
+Sauce soja : 40 ml : S
+Chapelure : 80 g : S
+Moutarde : 30 g : S
+Lait végétal : 20 ml : F
+Huile d'olive : 40 ml : S
+> Hacher finement les champignons et les poêler avec les échalotes et l'ail jusqu'à ce qu'ils soient bien secs.
+> Mixer grossièrement le tofu et les châtaignes, mélanger avec la moitié des champignons, la sauce soja et la chapelure.
+> Faire tomber les épinards à la poêle et bien les presser.
+> Sur chaque pâte, étaler la moutarde, le reste des champignons et les épinards, poser la farce en boudin et refermer.
+> Dorer au lait végétal, inciser le dessus et cuire 40 minutes à 190 °C.
+@Parmentier aux marrons et champignons | plat | plat | 70 | 8 | hachis puree chataignes forestier | https://gourmandedenature-fr.com/parmentier-marrons-champignons/
+Pommes de terre : 2 kg : L
+Châtaignes cuites : 500 g : S
+Champignons de Paris : 800 g : L
+Échalotes : 4 pièce : L
+Ail : 3 gousse : L
+Lait végétal : 300 ml : F
+Margarine végétale : 60 g : F
+Chapelure : 40 g : S
+Persil : 1 botte : L
+Huile d'olive : 40 ml : S
+> Cuire les pommes de terre à l'eau, puis les écraser avec le lait végétal chaud et la margarine.
+> Poêler les échalotes, l'ail et les champignons, ajouter les châtaignes émiettées et le persil.
+> Étaler la poêlée dans un plat, couvrir de purée et parsemer de chapelure.
+> Gratiner 20 minutes à 200 °C.
+@Risotto aux cèpes | plat | plat | 45 | 8 | riz italien champignons cremeux truffe | https://auvertaveclili.fr/risotto-aux-cepes-et-a-la-truffe-de-ma-maman/
+Riz arborio : 700 g : S
+Cèpes séchés : 60 g : S
+Champignons de Paris : 400 g : L
+Échalotes : 4 pièce : L
+Vin blanc sec : 250 ml : O
+Bouillon de légumes : 3 cube : S
+Crème de soja : 200 ml : F
+Levure maltée : 30 g : S
+Huile d'olive : 50 ml : S
+> Réhydrater les cèpes 20 minutes dans de l'eau chaude. Filtrer l'eau et l'ajouter à 2 litres de bouillon chaud.
+> Faire revenir les échalotes et les champignons, ajouter le riz et remuer 2 minutes.
+> Verser le vin, puis le bouillon louche par louche pendant 18 à 20 minutes, en remuant.
+> Hors du feu, ajouter la crème, la levure maltée et du poivre.
+@Tourte aux poireaux et pommes de terre | plat | plat | 80 | 8 | tarte salee pate croute poireau patate | https://www.100-vegetal.com/2013/10/tourte-pommes-de-terre-et-poireaux.html
+Pâte brisée sans beurre : 2 pièce : F
+Pommes de terre : 1 kg : L
+Poireaux : 4 pièce : L
+Crème de soja : 250 ml : F
+Moutarde : 30 g : S
+Noix de muscade moulue : 1 g : S
+Lait végétal : 20 ml : F
+Huile d'olive : 30 ml : S
+> Cuire les pommes de terre en dés 10 minutes à l'eau et faire fondre les poireaux dans l'huile.
+> Mélanger avec la crème, la moutarde, la muscade, du sel et du poivre.
+> Garnir la première pâte, couvrir avec la seconde, souder les bords et percer une cheminée.
+> Dorer au lait végétal et cuire 40 minutes à 190 °C.
+@Gratin dauphinois | accompagnement | plat | 90 | 8 | pommes de terre creme accompagnement patates | https://www.healthymood.fr/gratin-dauphinois-vegan/
+Pommes de terre : 1.8 kg : L
+Crème de soja : 500 ml : F
+Lait végétal : 500 ml : F
+Ail : 2 gousse : L
+Noix de muscade moulue : 1 g : S
+Margarine végétale : 20 g : F
+> Éplucher les pommes de terre et les couper en fines rondelles, sans les rincer.
+> Les cuire 10 minutes dans le lait et la crème avec la muscade, du sel et du poivre.
+> Frotter un plat avec l'ail, le graisser, verser le tout et cuire 60 minutes à 170 °C.
+
+@Galette des rois à la frangipane | dessert | dessert | 55 | 8 | epiphanie amande feve couronne |
+Pâte feuilletée sans beurre : 2 pièce : F
+Poudre d'amandes : 150 g : U
+Sucre : 100 g : U
+Margarine végétale : 80 g : F
+Fécule de maïs : 20 g : U
+Crème de soja : 80 ml : F
+Extrait d'amande amère : 2 ml : U
+Lait végétal : 20 ml : F
+> Mélanger la margarine molle et le sucre, puis ajouter la poudre d'amandes, la fécule, la crème et l'amande amère.
+> Étaler sur la première pâte en laissant 2 cm de bord, cacher la fève et couvrir avec la seconde.
+> Souder les bords, dessiner au couteau, dorer au lait végétal et laisser 20 minutes au frais.
+> Cuire 30 à 35 minutes à 190 °C.
+@Bûche poire et chocolat | dessert | dessert | 170 | 10 | buche noel gateau roule poires | https://vegan-pratique.fr/recettes/buche-poire-et-chocolat/
+Farine : 180 g : U
+Cacao en poudre : 30 g : U
+Sucre : 130 g : U
+Levure chimique : 1 sachet : U
+Lait végétal : 280 ml : F
+Huile de tournesol : 50 ml : S
+Chocolat noir : 300 g : U
+Crème de soja : 300 ml : F
+Poires : 4 pièce : L
+> Mélanger la farine, le cacao, 100 g de sucre et la levure, puis ajouter le lait végétal et l'huile. Étaler sur une plaque et cuire 12 minutes à 180 °C.
+> Rouler le biscuit chaud dans un torchon humide et laisser refroidir.
+> Faire fondre le chocolat dans la crème chaude et laisser épaissir au frais. Poêler les poires en dés avec le reste du sucre.
+> Garnir le biscuit d'un tiers de la ganache et des poires, rouler, puis couvrir du reste de ganache.
+> Laisser 2 heures au frais.
+@Tiramisu aux biscuits | dessert | dessert | 175 | 8 | italien cafe speculoos mascarpone | https://vegan-pratique.fr/recettes/tiramisu-aux-biscuits/
+Biscuits speculoos : 300 g : U
+Café moulu : 25 g : U
+Noix de cajou : 200 g : S
+Crème de coco : 400 ml : S
+Sucre : 80 g : U
+Extrait de vanille : 5 ml : U
+Cacao en poudre : 15 g : U
+> Placer la crème de coco une nuit au frais. Faire tremper les noix de cajou 20 minutes dans de l'eau bouillante.
+> Mixer les noix de cajou égouttées avec le sucre, la vanille et un peu d'eau, puis incorporer la crème de coco fouettée.
+> Tremper rapidement les biscuits dans le café froid, puis alterner biscuits et crème.
+> Laisser au moins 2 heures au frais et saupoudrer de cacao au moment de servir.
+@Mousse au chocolat | dessert | dessert | 205 | 8 | aquafaba pois chiches chocolat | https://vegan-pratique.fr/recettes/mousse-au-chocolat-2/
+Chocolat noir : 300 g : U
+Pois chiches en boîte (pour le jus) : 2 boîte : S
+Sucre : 40 g : U
+Crème de soja : 80 ml : F
+> Égoutter les pois chiches et garder le jus : il en faut environ 250 ml. Garder les pois chiches pour un houmous.
+> Faire fondre le chocolat avec la crème et laisser tiédir.
+> Monter le jus en neige ferme avec le sucre, pendant 8 à 10 minutes.
+> Incorporer délicatement au chocolat et laisser au moins 3 heures au frais.
+@Gâteau invisible aux pommes et amandes | dessert | dessert | 75 | 8 | pomme amande fondant | https://vegan-pratique.fr/recettes/gateau-invisible-aux-pommes-et-aux-amandes/
+Pommes : 1.2 kg : L
+Farine : 120 g : U
+Sucre : 80 g : U
+Levure chimique : 0.5 sachet : U
+Lait végétal : 200 ml : F
+Huile de tournesol : 40 ml : S
+Amandes effilées : 50 g : U
+> Mélanger la farine, le sucre et la levure, puis ajouter le lait végétal et l'huile.
+> Éplucher les pommes, les couper en lamelles très fines et les enrober de pâte.
+> Tasser dans un moule chemisé, parsemer d'amandes et cuire 50 minutes à 180 °C.
+> Laisser refroidir avant de démouler.
+@Cookies aux pépites de chocolat | dessert | dessert | 30 | 8 | biscuits gouter enfants | https://vegan-pratique.fr/recettes/cookies-aux-pepites-de-chocolat/
+Farine : 250 g : U
+Sucre roux : 120 g : U
+Margarine végétale : 120 g : F
+Levure chimique : 0.5 sachet : U
+Lait végétal : 40 ml : F
+Pépites de chocolat noir : 150 g : U
+> Fouetter la margarine molle avec le sucre, puis ajouter le lait végétal.
+> Incorporer la farine, la levure, une pincée de sel et les pépites.
+> Former 16 boules, les aplatir et cuire 11 à 12 minutes à 180 °C. Elles durcissent en refroidissant.
+@Bûche roulée au praliné | dessert | dessert | 170 | 10 | buche noel gateau noisette chocolat | https://deliacious.com/2020/12/buche-roulee-chocolat-praline-vegan.html
+Farine : 200 g : U
+Sucre : 100 g : U
+Levure chimique : 1 sachet : U
+Lait végétal : 280 ml : F
+Huile de tournesol : 50 ml : S
+Praliné sans lait : 200 g : U
+Chocolat noir : 200 g : U
+Crème de soja : 250 ml : F
+Noisettes : 50 g : S
+> Mélanger la farine, le sucre et la levure, ajouter le lait végétal et l'huile. Étaler sur une plaque et cuire 12 minutes à 180 °C.
+> Rouler le biscuit chaud dans un torchon humide et laisser refroidir.
+> Faire fondre le chocolat dans la crème chaude, ajouter le praliné et laisser épaissir au frais.
+> Garnir d'un tiers de la crème, rouler, couvrir du reste et décorer de noisettes. Laisser 2 heures au frais.
+@Pavlova aux fruits d'hiver | dessert | dessert | 150 | 8 | meringue aquafaba agrumes grenade | https://rosecitron.fr/2019/12/18/pavlova-vegane-aux-fruits-dhiver-dessert-de-noel/
+Pois chiches en boîte (pour le jus) : 1 boîte : S
+Sucre glace : 200 g : U
+Fécule de maïs : 10 g : U
+Crème de coco : 400 ml : S
+Oranges : 2 pièce : L
+Kiwis : 3 pièce : L
+Grenades : 1 pièce : L
+Citrons : 0.5 pièce : L
+> Monter 130 ml de jus de pois chiches en neige avec un filet de citron, puis ajouter le sucre glace peu à peu et la fécule.
+> Former un disque creux sur une plaque et cuire 1 h 45 à 100 °C. Laisser refroidir dans le four éteint.
+> Fouetter la crème de coco très froide.
+> Garnir de crème et de fruits juste avant de servir.
+@Truffes au speculoos | dessert | dessert | 90 | 8 | chocolat bouchees mignardises cadeau | https://thegreenquest.org/fr/truffes-speculoos-4-ingredients/
+Chocolat noir : 200 g : U
+Crème de coco : 100 ml : S
+Biscuits speculoos : 150 g : U
+Cacao en poudre : 20 g : U
+> Réduire les biscuits en poudre.
+> Faire fondre le chocolat dans la crème de coco chaude, puis mélanger avec la poudre de biscuits.
+> Laisser une heure au frais, former des petites boules et les rouler dans le cacao.
+
+@Granola maison | brunch | autre | 35 | 8 | muesli cereales petit dejeuner avoine |
+Flocons d'avoine : 350 g : U
+Amandes : 100 g : S
+Graines de courge : 60 g : S
+Sirop d'érable : 80 ml : U
+Huile de coco désodorisée : 50 g : S
+Raisins secs : 80 g : U
+Yaourts de soja nature : 8 pièce : F
+> Mélanger les flocons, les amandes concassées, les graines, le sirop et l'huile fondue.
+> Étaler sur une plaque et cuire 25 minutes à 160 °C en remuant à mi-cuisson.
+> Laisser refroidir, ajouter les raisins et servir avec les yaourts.
+@Pancakes à la banane | brunch | autre | 25 | 8 | pancake crepes petit dejeuner | https://vegan-pratique.fr/recettes/pancakes-a-banane/
+Bananes : 3 pièce : L
+Farine : 400 g : U
+Levure chimique : 1.5 sachet : U
+Lait végétal : 550 ml : F
+Sucre : 30 g : U
+Sirop d'érable : 160 ml : U
+Huile de tournesol : 40 ml : S
+> Écraser les bananes, puis mélanger avec le lait végétal et la moitié de l'huile.
+> Ajouter la farine, la levure, le sucre et une pincée de sel, sans trop travailler la pâte.
+> Cuire de petites louches dans une poêle huilée, 2 minutes par face. Servir avec le sirop.
+@Crêpes et pâte à tartiner | brunch | autre | 60 | 8 | crepe chandeleur chocolat noisette | https://vegan-pratique.fr/recettes/crepes-et-pate-a-tartiner/
+Farine : 500 g : U
+Lait végétal : 1 l : F
+Huile de tournesol : 50 ml : S
+Sucre : 40 g : U
+Purée de noisettes : 150 g : U
+Chocolat noir : 150 g : U
+> Fouetter la farine, le sucre et une pincée de sel avec 900 ml de lait végétal et l'huile. Laisser reposer 30 minutes.
+> Faire fondre le chocolat avec le reste du lait, puis mélanger avec la purée de noisettes.
+> Cuire les crêpes dans une poêle chaude légèrement huilée et servir avec la pâte à tartiner.
+@Brioches roulées à la cannelle | brunch | autre | 150 | 8 | cinnamon rolls kanelbullar roules | https://vegan-pratique.fr/recettes/brioches-roulees-a-la-cannelle-ou-au-chocolat/
+Farine : 500 g : U
+Levure de boulanger sèche : 1 sachet : U
+Lait végétal : 280 ml : F
+Margarine végétale : 130 g : F
+Sucre : 60 g : U
+Sucre roux : 100 g : U
+Cannelle moulue : 12 g : S
+> Pétrir la farine, la levure, le sucre, une pincée de sel, le lait végétal tiède et 70 g de margarine pendant 10 minutes. Laisser lever 1 h 15.
+> Étaler en rectangle, tartiner du reste de margarine, puis parsemer de sucre roux et de cannelle.
+> Rouler, couper en tranches, disposer dans un plat et laisser lever encore 30 minutes.
+> Cuire 22 à 25 minutes à 180 °C.
+@Omelette sans œufs | brunch | plat | 30 | 8 | oeuf pois chiches farine sale | https://vegan-pratique.fr/recettes/omelette-sans-oeufs-2/
+Farine de pois chiches : 350 g : S
+Tofu soyeux : 400 g : F
+Oignons : 2 pièce : L
+Champignons de Paris : 400 g : L
+Curcuma : 3 g : S
+Ciboulette : 1 botte : L
+Huile d'olive : 60 ml : S
+> Mixer la farine de pois chiches, le tofu soyeux, 500 ml d'eau, le curcuma et du sel.
+> Poêler les oignons et les champignons, puis les réserver.
+> Cuire la pâte en omelettes 4 à 5 minutes par face dans une poêle huilée, bien à cœur.
+> Garnir des légumes et de ciboulette.
+@Banana bread chocolat-cannelle | brunch | autre | 65 | 8 | cake banane gouter gateau | https://culturev.fr/guides/recettes-simples/03-05-2020-banana-bread-chocolat-cannelle-vegan-la-recette-douceur-du-dimanche/
+Bananes : 4 pièce : L
+Farine : 250 g : U
+Sucre roux : 80 g : U
+Levure chimique : 1 sachet : U
+Huile de tournesol : 70 ml : S
+Lait végétal : 60 ml : F
+Pépites de chocolat noir : 100 g : U
+Cannelle moulue : 4 g : S
+> Écraser les bananes bien mûres, ajouter l'huile, le sucre et le lait végétal.
+> Incorporer la farine, la levure, la cannelle et les pépites.
+> Verser dans un moule à cake et cuire 50 minutes à 180 °C.
+
+@Chocolat chaud | boisson | boisson | 15 | 8 | cacao lait chaud gouter |
+Lait végétal : 2 l : F
+Chocolat noir : 250 g : U
+Cacao en poudre : 30 g : U
+Sucre : 40 g : U
+Cannelle moulue : 2 g : S
+> Faire chauffer le lait végétal avec le cacao, le sucre et la cannelle.
+> Ajouter le chocolat en morceaux et fouetter à feu doux jusqu'à ce qu'il soit fondu et mousseux.
+@« Vin chaud » sans alcool | boisson | boisson | 30 | 8 | raisin epices noel gluhwein enfants |
+Jus de raisin rouge : 1.5 l : O
+Oranges : 2 pièce : L
+Citrons : 1 pièce : L
+Cannelle en bâtons : 2 pièce : S
+Anis étoilé : 4 pièce : S
+Clous de girofle : 1 g : S
+> Verser le jus dans une casserole avec 300 ml d'eau, les agrumes en rondelles et les épices.
+> Laisser frémir 20 minutes sans bouillir, filtrer et servir chaud.
+@Jus de pomme chaud à la cannelle | boisson | boisson | 20 | 8 | cidre chaud epices pomme |
+Jus de pomme trouble : 2 l : O
+Oranges : 1 pièce : L
+Cannelle en bâtons : 2 pièce : S
+Gingembre frais : 20 g : L
+> Faire chauffer le jus avec l'orange en rondelles, la cannelle et le gingembre en lamelles.
+> Laisser infuser 15 minutes à feu très doux, filtrer et servir.
+@Punch pétillant aux agrumes | boisson | boisson | 10 | 8 | cocktail mocktail sans alcool orange fete |
+Jus d'orange : 1 l : O
+Eau gazeuse : 1 l : O
+Citrons verts : 3 pièce : L
+Oranges : 1 pièce : L
+Sirop de grenadine : 60 ml : O
+Menthe fraîche : 0.5 botte : L
+> Mélanger le jus d'orange, le jus de deux citrons verts et le sirop. Garder au frais.
+> Au moment de servir, ajouter l'eau gazeuse, des rondelles d'orange et de citron vert, et la menthe.
