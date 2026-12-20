@@ -1,19 +1,47 @@
 'use strict';
-// Classement du jeu : chaque personne y figure avec le total de calzones de sa meilleure partie.
+// Classement du jeu : chaque personne y figure avec le total de calzones de sa meilleure partie,
+// puis chaque équipe avec la somme de ses membres (x 1,5 pour qui joue seul dans son équipe).
 (() => {
+  const SOLO_BONUS = 1.5;
+  const TOTEM_EMOJI = { renard: '🦊', ours: '🐻', hibou: '🦉', loup: '🐺', loutre: '🦦', herisson: '🦔', poulpe: '🐙',
+    tortue: '🐢', manchot: '🐧', cerf: '🦌', lama: '🦙' };
   const note = (text) => { $('ranking-note').textContent = text; };
   const personId = (() => { try { return JSON.parse(localStorage.getItem('personId')); } catch { return null; } })();
   if (!window.supabase) return note('Classement indisponible pour l’instant. Ta partie, elle, continue.');
   const db = supabase.createClient(CONFIG.url, CONFIG.key);
   let people = null;
+  let adults = null; // id -> { name, family_id }
+  let families = null;
+
+  const cell = (text, cls) => { const s = document.createElement('span'); s.textContent = text; if (cls) s.className = cls; return s; };
+  const medal = (i) => ['🥇', '🥈', '🥉'][i] ?? `${i + 1}.`;
+
+  function showTeams(rows) {
+    const myTeam = adults.get(personId)?.family_id;
+    const teams = families.map((f) => {
+      const members = [...adults].filter(([, p]) => p.family_id === f.id).map(([id]) => id);
+      const solo = members.length === 1;
+      const sum = rows.filter((r) => members.includes(r.person_id)).reduce((t, r) => t + r.score, 0);
+      return { f, solo, score: solo ? sum * SOLO_BONUS : sum };
+    }).filter((t) => t.score >= 1).sort((a, b) => b.score - a.score);
+    $('team-ranking').replaceChildren(...teams.map((t, i) => {
+      const li = document.createElement('li');
+      if (t.f.id === myTeam) li.className = 'me';
+      const icon = TOTEM_EMOJI[t.f.totem] ? `${TOTEM_EMOJI[t.f.totem]} ` : '';
+      li.append(cell(medal(i)), cell(`${icon}${t.f.name}${t.solo ? ' · bonus solo x1,5' : ''}`), cell(fmt(t.score), 'score-text'));
+      return li;
+    }));
+    $('team-ranking-note').textContent = teams.length
+      ? 'Les scores des membres s’additionnent. Qui joue seul dans son équipe voit son score multiplié par 1,5.'
+      : 'Aucune équipe n’a encore marqué. À vous de lancer les hostilités !';
+  }
 
   function show(rows) {
     const line = (row, i) => {
       const li = document.createElement('li');
       if (row.person_id === personId) li.className = 'me';
-      const cell = (text, cls) => { const s = document.createElement('span'); s.textContent = text; if (cls) s.className = cls; return s; };
       const folds = row.folds ? ` · ${row.folds} repli${row.folds > 1 ? 's' : ''}` : '';
-      li.append(cell(['🥇', '🥈', '🥉'][i] ?? `${i + 1}.`), cell(`${people.get(row.person_id) ?? '?'}${folds} · 🏆 ${row.trophies}`), cell(fmt(row.score), 'score-text'));
+      li.append(cell(medal(i)), cell(`${people.get(row.person_id) ?? '?'}${folds} · 🏆 ${row.trophies}`), cell(fmt(row.score), 'score-text'));
       return li;
     };
     $('ranking').replaceChildren(...rows.sort((a, b) => b.score - a.score).map(line));
@@ -30,6 +58,12 @@
         const { data, error } = await db.from('people').select('*');
         if (error) throw error;
         people = new Map(data.map((p) => [p.id, p.name]));
+        adults = new Map(data.filter((p) => !p.is_child).map((p) => [p.id, p]));
+      }
+      if (!families) {
+        const { data, error } = await db.from('families').select('*').order('sort_order');
+        if (error) throw error;
+        families = data;
       }
       const read = await db.from('calzone_scores').select('*');
       if (read.error) throw read.error;
@@ -46,6 +80,7 @@
       if (restarted) localStorage.removeItem('rankingReset');
       rows = rows.filter((r) => r.score >= 1);
       show(rows);
+      showTeams(rows);
       note(rows.length ? 'Total de calzones produits. Mis à jour toutes les 30 secondes.' : 'Personne pour l’instant. Plie le premier calzone !');
     } catch (error) {
       console.warn(error);

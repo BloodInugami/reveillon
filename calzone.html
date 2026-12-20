@@ -12,13 +12,13 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous" defer></script>
   <script src="config.js?v=4" defer></script>
   <script src="calzone.js?v=6" defer></script>
-  <script src="classement.js?v=3" defer></script>
+  <script src="classement.js?v=4" defer></script>
 </head>
 <body>
   <main>
     <a class="back" id="back" href="./" hidden>← Retour au site</a>
     <h1>Calzone mania</h1>
-    <aside id="tip" class="card tip" role="note" hidden><span aria-hidden="true">💡</span><p>Touche le calzone pour en plier un. Recrute ensuite une équipe qui plie à ta place, même quand tu n’es pas là. Ton score apparaît dans le classement du groupe, en bas.</p><button id="tip-ok" class="link" type="button">Compris</button></aside>
+    <aside id="tip" class="card tip" role="note" hidden><span aria-hidden="true">💡</span><p>Touche le calzone pour en plier un. Recrute ensuite des membres qui plient à ta place, même quand tu dors. Chaque calzone compte pour ton équipe : les classements sont en bas.</p><button id="tip-ok" class="link" type="button">Compris</button></aside>
     <p id="news" class="muted small"></p>
     <div class="score">
       <strong id="count">0</strong> <span id="unit">calzone</span>
@@ -47,7 +47,8 @@
       <p id="fold-text" class="small"></p>
       <button id="fold" class="btn" type="button">Replier l'univers</button>
     </section>
-    <section class="card"><h2>Classement du groupe</h2><ol id="ranking" class="ranking"></ol><p id="ranking-note" class="small muted"></p></section>
+    <section class="card"><h2>Classement des équipes</h2><ol id="team-ranking" class="ranking"></ol><p id="team-ranking-note" class="small muted"></p></section>
+    <section class="card"><h2>Classement des plieurs</h2><ol id="ranking" class="ranking"></ol><p id="ranking-note" class="small muted"></p></section>
     <section><h2 id="trophies-title"></h2><div id="trophies" class="trophies"></div></section>
     <p class="center"><button id="reset" class="link danger" type="button">Tout recommencer à zéro</button></p>
     <p class="center small muted">La partie est gardée sur ce téléphone. L'équipe travaille même quand tu n'es pas là, à moitié vitesse, pendant 8 heures au plus.</p>
