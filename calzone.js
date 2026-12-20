@@ -106,7 +106,11 @@ function toast(text) {
   toastTimer = setTimeout(() => { $('toast').textContent = ''; }, 4000);
 }
 
-$('big').addEventListener('click', (e) => {
+// Un pli dès que le doigt touche le calzone (plus réactif, et sans zoom ni sélection sur iPhone).
+// Le clic reste pour le clavier.
+$('big').addEventListener('pointerdown', (e) => { if (e.button === 0) { e.preventDefault(); fold(e); } });
+$('big').addEventListener('click', (e) => { if (e.detail === 0) fold(e); });
+function fold(e) {
   const n = clickPower() * boost();
   earn(n);
   game.clicks += 1;
@@ -119,7 +123,7 @@ $('big').addEventListener('click', (e) => {
   document.querySelector('.oven').append(plus);
   setTimeout(() => plus.remove(), 800);
   draw();
-});
+}
 
 function buyMaker(m) {
   const cost = price(m);

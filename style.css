@@ -132,7 +132,7 @@ h3 { font-size: 1rem; margin: 0 0 .6rem; }
 .catalog summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
 .catalog h3 { margin: .9rem 0 0; }
 .editing { scroll-margin-top: 85px; }
-#game { position: fixed; inset: 0 0 calc(64px + env(safe-area-inset-bottom)); width: 100%; height: calc(100dvh - 64px - env(safe-area-inset-bottom)); border: 0; background: var(--bg); }
+#game { display: block; width: 100%; height: calc(100dvh - 64px - env(safe-area-inset-bottom)); border: 0; background: var(--bg); }
 #tabs button { padding: 0 2px; min-width: 0; }
 
 /* Accueil */

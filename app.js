@@ -7,8 +7,8 @@ const NO_PLURAL = ['g', 'kg', 'ml', 'cl', 'l'];
 const TABS = [['courses', '🛒', 'Courses'], ['plats', '🍲', 'Plats'], ['menus', '📅', 'Menus'], ['groupe', '👥', 'Équipes'], ['jeu', '🥟', 'Calzone'], ['aide', '🛟', 'Assistance']];
 const FILTERS = [['all', 'Tout'], ['family', 'Mon équipe'], ['me', 'Moi'], ['none', 'Non attribué'], ['todo', 'Reste à acheter']];
 
-const TOTEMS = [['renard', '🦊', 'Renard'], ['ours', '🐻', 'Ours'], ['hibou', '🦉', 'Hibou'], ['loup', '🐺', 'Loup'],
-  ['loutre', '🦦', 'Loutre'], ['herisson', '🦔', 'Hérisson'], ['poulpe', '🐙', 'Poulpe'], ['paresseux', '🦥', 'Paresseux'],
+const TOTEMS = [['renard', '🦊', 'Renard'], ['ours', '🐻', 'Ours'], ['hibou', '🦉', 'Chouette'], ['loup', '🐺', 'Loup'],
+  ['loutre', '🦦', 'Loutre'], ['herisson', '🦔', 'Hérisson'], ['poulpe', '🐙', 'Poulpe'], ['tardigrade', '🦠', 'Tardigrade'],
   ['tortue', '🐢', 'Tortue'], ['manchot', '🐧', 'Manchot'], ['cerf', '🦌', 'Cerf'], ['lama', '🦙', 'Lama']];
 
 const $ = (id) => document.getElementById(id);
@@ -62,7 +62,9 @@ function toast(text, action) {
 const byName = (a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' });
 const person = (id) => state.people.find((p) => p.id === id);
 const family = (id) => state.families.find((f) => f.id === id);
-const totemOf = (f) => TOTEMS.find(([id]) => id === f?.totem);
+// « paresseux » a été remplacé par le tardigrade : une équipe qui l'avait choisi le garde sous ce nouveau nom.
+const totemId = (id) => (id === 'paresseux' ? 'tardigrade' : id);
+const totemOf = (f) => TOTEMS.find(([id]) => id === totemId(f?.totem));
 const teamName = (f) => (f ? `${totemOf(f) ? `${totemOf(f)[1]} ` : ''}${f.name}` : '');
 const totemsReady = () => state.families.some((f) => 'totem' in f);
 const me = () => state.people.find((p) => p.id === store.get('personId') && !p.is_child);
@@ -147,8 +149,8 @@ function showGate(code) {
     h('p', {}, 'Ici, on prépare ensemble les vacances : apéro et dîner le 31, puis tous les repas jusqu’au déjeuner du 3 janvier.'),
     h('ul', { className: 'card features' },
       feature('🛒', 'Les courses, en direct', 'Une seule liste pour tout le groupe : on ajoute, on se répartit, on coche.'),
-      feature('🍲', 'Des plats et des recettes', '51 recettes véganes : leurs ingrédients partent dans les courses en un geste.'),
-      feature('📅', 'Les menus', 'Qui cuisine quoi, du soir du 31 au midi du 3.'),
+      feature('🍲', 'Des plats et des recettes', '51 recettes, dont les ingrédients partent dans les courses en un geste.'),
+      feature('📅', 'Les menus', 'Ce qu’on mange à chaque repas, du soir du 31 au midi du 3.'),
       feature('🥟', 'Calzone mania', 'Un petit jeu de calzones, avec le classement de tout le groupe. Que le meilleur plieur gagne !')),
     progress(1) || '',
     h('p', { className: 'muted' }, code ? 'On vérifie ton invitation…' : 'Pour entrer, il te faut le code reçu avec le lien.'), form));
@@ -159,7 +161,7 @@ async function enter() {
   await load();
   subscribe();
   if (!state.recipes.length) {
-    try { state.recipes = await (await fetch('recettes.json?v=8')).json(); } catch (error) { console.error(error); }
+    try { state.recipes = await (await fetch('recettes.json?v=9')).json(); } catch (error) { console.error(error); }
   }
   if (!state.facts.length) {
     try {
@@ -268,11 +270,12 @@ function render() {
 let gameFrame = null;
 function showGame(open) {
   if (open && !gameFrame) {
-    gameFrame = h('iframe', { id: 'game', src: 'calzone.html?v=8', title: 'Calzone mania' });
+    gameFrame = h('iframe', { id: 'game', src: 'calzone.html?v=9', title: 'Calzone mania' });
     document.body.append(gameFrame);
   }
   if (gameFrame) gameFrame.hidden = !open;
   $('app').hidden = open;
+  if (open) scrollTo(0, 0);
 }
 
 // ---------- Accueil en quatre étapes : code, prénom, équipe, présentation ----------
@@ -311,9 +314,9 @@ function showWho() {
 
 // Choix de l'animal : ceux des autres équipes sont grisés.
 function totemPicker(teamId, current, onpick) {
-  const takenBy = (id) => state.families.find((f) => f.totem === id && f.id !== teamId);
+  const takenBy = (id) => state.families.find((f) => totemId(f.totem) === id && f.id !== teamId);
   return h('div', { className: 'totems', role: 'group', 'aria-label': 'Animal-totem' }, TOTEMS.map(([id, icon, label]) => h('button', {
-    type: 'button', className: 'totem', 'aria-pressed': String(current === id), disabled: Boolean(takenBy(id)),
+    type: 'button', className: 'totem', 'aria-pressed': String(totemId(current) === id), disabled: Boolean(takenBy(id)),
     title: takenBy(id) ? `Déjà pris par ${takenBy(id).name}` : label, onclick: () => onpick(id),
   }, h('span', { className: 'totem-icon', 'aria-hidden': 'true' }, icon), label)));
 }
@@ -405,7 +408,7 @@ function showInstall() {
 const PREVIEWS = [
   ['courses', 'Courses', 'Ajoute ce qu’il faut acheter, répartis-le entre les équipes et coche ce qui est pris. Tout le monde le voit aussitôt.'],
   ['plats', 'Plats', 'Propose un plat : avec une recette, les ingrédients se remplissent tout seuls, puis partent dans les courses.'],
-  ['menus', 'Menus', 'Répartis les plats sur les repas, du soir du 31 au midi du 3.'],
+  ['menus', 'Menus', 'Ce qu’on mange à chaque repas, du soir du 31 au midi du 3.'],
   ['equipes', 'Équipes', 'Le nom et l’animal de chaque équipe, le nombre de portions et le lien d’invitation.'],
   ['calzone', 'Calzone mania', 'Plie des calzones, recrute une équipe de nonnas et grimpe dans le classement du groupe.'],
 ];

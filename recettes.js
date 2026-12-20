@@ -40,8 +40,8 @@ function searchRecipes(text) {
 function recipeButton(r, onclick) {
   return h('button', { type: 'button', className: 'idea', onclick },
     h('span', { className: 'name' }, r.nom),
-    h('span', { className: 'meta' }, h('span', { className: 'tag' }, r.vegane ? '🌱 végane' : '⚠️ pas végane'),
-      ` · ${duration(r.minutes)} · ${r.ingredients.length} ingrédients`));
+    h('span', { className: 'meta' }, !r.vegane && h('span', { className: 'tag' }, '⚠️ pas végane · '),
+      `${duration(r.minutes)} · ${r.ingredients.length} ingrédients`));
 }
 const duration = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, '0')}` : ''}`);
 
@@ -54,7 +54,7 @@ const groupPortions = () => {
 // ---------- Utiliser une recette ----------
 const recipeText = (r) => [`Temps : ${duration(r.minutes)}`, ...r.etapes.map((e, i) => `${i + 1}. ${e}`),
   r.lien && 'Le lien mène à une autre version de ce plat : ses quantités peuvent être différentes.'].filter(Boolean).join('\n');
-const recipeTags = (r) => [...(r.vegane ? ['végane'] : ['pas végane']), ...(r.categorie === 'brunch' ? ['brunch'] : []), ...r.allergenes.map((a) => `avec ${a}`)];
+const recipeTags = (r) => [...(r.vegane ? [] : ['pas végane']), ...(r.categorie === 'brunch' ? ['brunch'] : []), ...r.allergenes.map((a) => `avec ${a}`)];
 
 async function insertIngredients(dish, r) {
   const rows = r.ingredients.map((i) => ({ dish_id: dish.id, name: i.nom, quantity: i.quantite * dish.servings_base, unit: i.unite, aisle: i.rayon }));
@@ -335,7 +335,7 @@ function ingredientSection(getDish) {
 function recipeCatalog() {
   const groups = [...new Set(state.recipes.map((r) => r.categorie))];
   const titles = { apéro: 'Apéro', entrée: 'Entrées', plat: 'Plats', accompagnement: 'Accompagnement', dessert: 'Desserts', brunch: 'Brunch', boisson: 'Boissons sans alcool' };
-  return h('details', { className: 'card catalog' }, h('summary', {}, `🌱 Parcourir les ${state.recipes.length} idées de recettes`),
+  return h('details', { className: 'card catalog' }, h('summary', {}, `📖 Parcourir les ${state.recipes.length} recettes`),
     groups.map((g) => h('div', { className: 'ideas' }, h('h3', {}, titles[g] ?? g),
       state.recipes.filter((r) => r.categorie === g).map((r) => recipeButton(r, () => createFromRecipe(r, {}))))));
 }

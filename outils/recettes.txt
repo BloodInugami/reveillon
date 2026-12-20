@@ -191,7 +191,7 @@ Huile d'olive : 30 ml : S
 > Ajouter les carottes en rondelles, les lentilles rincées, 1,5 litre d'eau et le bouillon. Cuire 20 minutes.
 > Ajouter le lait de coco, mixer et saler.
 
-@Raclette végane | plat | plat | 40 | 8 | fromage montagne patates charcuterie |
+@Raclette | plat | plat | 40 | 8 | fromage montagne patates charcuterie |
 Pommes de terre : 2 kg : L
 Fromage végétal à raclette : 1.2 kg : F
 Tofu fumé : 400 g : F
@@ -202,7 +202,7 @@ Oignons grelots au vinaigre : 150 g : S
 > Cuire les pommes de terre avec leur peau 25 minutes dans l'eau salée.
 > Couper le tofu et les champignons en lamelles, disposer tous les accompagnements sur la table.
 > Faire fondre les tranches de fromage végétal dans l'appareil et les verser sur les pommes de terre.
-@Fondue savoyarde végane | plat | plat | 35 | 8 | fromage montagne suisse caquelon pain |
+@Fondue savoyarde | plat | plat | 35 | 8 | fromage montagne suisse caquelon pain |
 Noix de cajou : 400 g : S
 Fromage végétal à fondre : 600 g : F
 Vin blanc sec : 400 ml : O
@@ -214,7 +214,7 @@ Pain de campagne : 1.4 kg : B
 > Frotter le caquelon avec l'ail, faire chauffer le vin 3 minutes à petits bouillons.
 > Ajouter la crème de cajou et le fromage, remuer à feu doux jusqu'à ce que la fondue soit lisse et épaisse. Poivrer.
 > Servir avec le pain en cubes. Allonger avec un peu de vin si elle épaissit trop.
-@Tartiflette végane | plat | plat | 70 | 8 | reblochon gratin montagne patates lardons |
+@Tartiflette | plat | plat | 70 | 8 | reblochon gratin montagne patates lardons |
 Pommes de terre : 2 kg : L
 Oignons : 4 pièce : L
 Tofu fumé : 400 g : F
@@ -255,7 +255,7 @@ Huile d'olive : 40 ml : S
 > Faire revenir les oignons, l'ail, le gingembre et les épices dans l'huile.
 > Ajouter les lentilles rincées, les tomates et 1 litre d'eau. Cuire 15 à 20 minutes en remuant.
 > Ajouter le lait de coco, saler et cuire encore 5 minutes. Servir avec le riz.
-@Chili végane | plat | plat | 55 | 8 | chili sin carne con carne mexicain haricots rouges tex mex | https://vegan-pratique.fr/recettes/chili-aux-proteines-de-soja-texturees/
+@Chili sin carne | plat | plat | 55 | 8 | chili sin carne con carne mexicain haricots rouges tex mex | https://vegan-pratique.fr/recettes/chili-aux-proteines-de-soja-texturees/
 Haricots rouges cuits : 1 kg : S
 Protéines de soja texturées : 200 g : S
 Tomates concassées en boîte : 1.2 kg : S

@@ -30,3 +30,5 @@ main { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
 .ranking li { display: grid; grid-template-columns: 2.2rem 1fr auto; gap: .5rem; padding: .55rem .5rem; border-radius: 10px; }
 .ranking li.me { background: var(--soft); font-weight: 700; }
 .ranking .score-text { font-variant-numeric: tabular-nums; }
+html, body { touch-action: manipulation; }
+#big, #big * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
