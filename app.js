@@ -161,7 +161,7 @@ async function enter() {
   await load();
   subscribe();
   if (!state.recipes.length) {
-    try { state.recipes = await (await fetch('recettes.json?v=9')).json(); } catch (error) { console.error(error); }
+    try { state.recipes = await (await fetch('recettes.json?v=10')).json(); } catch (error) { console.error(error); }
   }
   if (!state.facts.length) {
     try {
@@ -270,7 +270,7 @@ function render() {
 let gameFrame = null;
 function showGame(open) {
   if (open && !gameFrame) {
-    gameFrame = h('iframe', { id: 'game', src: 'calzone.html?v=9', title: 'Calzone mania' });
+    gameFrame = h('iframe', { id: 'game', src: 'calzone.html?v=10', title: 'Calzone mania' });
     document.body.append(gameFrame);
   }
   if (gameFrame) gameFrame.hidden = !open;
@@ -699,9 +699,10 @@ function renderShopping() {
     chips: h('div', { className: 'chips', role: 'group', 'aria-label': 'Filtrer la liste' }, FILTERS.map(([id, label]) =>
       h('button', { className: 'chip', 'data-focus': `filter-${id}`, onclick() { state.filter = id; render(); } }, label))),
     rows: new Map(), shownFact: null,
+    exportButton: h('button', { className: 'link export', 'data-focus': 'export', onclick: exportList }, '📋 Copier la liste en texte'),
   };
   if (!shop.list.isConnected) {
-    $('app').replaceChildren(h('h1', {}, 'Courses'), tip('courses'), shop.count, shop.bar.form, shop.chips, shop.list, shop.fact);
+    $('app').replaceChildren(h('h1', {}, 'Courses'), tip('courses'), shop.count, shop.bar.form, shop.chips, shop.exportButton, shop.list, shop.fact);
   }
   shop.bar.refreshAssign();
 
@@ -743,6 +744,34 @@ function renderShopping() {
   if (shop.shownFact !== state.fact) {
     shop.shownFact = state.fact;
     shop.fact.replaceChildren(viewFact());
+  }
+}
+
+// Liste à coller dans une messagerie : ce qui reste à acheter, avec le filtre choisi, rangé par rayon.
+function shoppingText() {
+  const items = state.items.filter((i) => !i.done && matches(i, state.filter)).sort(byName);
+  const filter = FILTERS.find(([id]) => id === state.filter)[1];
+  const rank = (a) => (AISLES.includes(a) ? AISLES.indexOf(a) : AISLES.length - 1.5);
+  const aisles = [...new Set(items.map((i) => i.aisle))].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, 'fr'));
+  const line = (i) => {
+    const who = person(i.assigned_person_id)?.name ?? teamName(family(i.assigned_family_id));
+    return `- ${i.name}${i.quantity != null ? ` : ${quantityText(i)}` : ''}${who ? ` (${who})` : ''}`;
+  };
+  const title = `🛒 Courses du réveillon${state.filter === 'all' || state.filter === 'todo' ? '' : ` · ${filter}`}`;
+  if (!items.length) return null;
+  return [`${title} : ${items.length} article${items.length > 1 ? 's' : ''} à acheter`,
+    ...aisles.map((a) => `\n${a}\n${items.filter((i) => i.aisle === a).map(line).join('\n')}`)].join('\n');
+}
+async function exportList() {
+  const text = shoppingText();
+  if (!text) return toast('Rien à acheter avec ce filtre.');
+  try {
+    await navigator.clipboard.writeText(text);
+    toast('Liste copiée : colle-la dans ta messagerie.');
+  } catch {
+    // Copie refusée par le navigateur : on propose le partage du téléphone.
+    if (navigator.share) navigator.share({ text }).catch(() => {});
+    else toast('Copie impossible sur ce navigateur.');
   }
 }
 

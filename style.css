@@ -185,3 +185,4 @@ h3 { font-size: 1rem; margin: 0 0 .6rem; }
 .faq details { padding: 0 1rem; margin-bottom: .5rem; }
 .faq summary { min-height: 48px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
 .faq details p { margin: 0 0 1rem; }
+.export { display: block; min-height: 44px; margin: .4rem 0 -.5rem; padding: 0; }
