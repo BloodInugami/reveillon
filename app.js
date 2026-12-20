@@ -403,8 +403,8 @@ async function saveTotem(f, totem) {
 function showTeam(p) {
   if (welcomeShown === `team:${p.id}`) return;
   const team = family(p.family_id);
-  const others = state.people.filter((x) => x.family_id === p.family_id && x.id !== p.id)
-    .sort((a, b) => a.is_child - b.is_child || byName(a, b)).map((x) => x.name);
+  const others = state.people.filter((x) => x.family_id === p.family_id && x.id !== p.id && !x.is_child)
+    .sort(byName).map((x) => x.name);
   const list = new Intl.ListFormat('fr', { type: 'conjunction' }).format(others);
   const input = h('input', { id: 'team-name', maxLength: 60, autocomplete: 'off', enterKeyHint: 'done', value: team.name });
   const error = h('p', { className: 'error', role: 'alert' });
@@ -1297,9 +1297,9 @@ function viewGroup() {
       h('p', {}, membersText(f)))),
   ];
 }
-const membersText = (f) => state.people.filter((p) => p.family_id === f.id)
-  .sort((a, b) => a.is_child - b.is_child || byName(a, b))
-  .map((p) => p.name + (p.is_child ? ' (enfant)' : '')).join(', ');
+// Les enfants restent comptés pour les portions, mais n'apparaissent pas dans les équipes.
+const membersText = (f) => state.people.filter((p) => p.family_id === f.id && !p.is_child)
+  .sort(byName).map((p) => p.name).join(', ');
 
 function childSelect() {
   const select = h('select', {
