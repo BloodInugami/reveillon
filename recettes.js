@@ -46,10 +46,36 @@ function recipeButton(r, onclick) {
 const duration = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, '0')}` : ''}`);
 
 // ---------- Portions ----------
-const groupPortions = () => {
+// Un plat est pour tout le monde, pour les adultes seulement ou pour les enfants seulement.
+const AUDIENCES = [['tous', 'Pour tout le monde', 'groupe'], ['adultes', 'Adultes seulement', 'adultes'], ['enfants', 'Enfants seulement', 'enfants']];
+const groupPortions = (audience = 'tous') => {
   const kids = state.people.filter((p) => p.is_child).length;
-  return Math.max(1, state.people.length - kids + kids * Number(state.settings?.child_portion ?? 0.5));
+  const adults = state.people.length - kids;
+  const kidPortions = kids * Number(state.settings?.child_portion ?? 0.5);
+  return Math.max(1, audience === 'adultes' ? adults : audience === 'enfants' ? kidPortions : adults + kidPortions);
 };
+
+// Change le nombre de portions d'un plat en recalculant ses ingrédients.
+async function scaleDish(dish, wanted, extra = {}) {
+  const factor = wanted / Number(dish.servings_base);
+  if (factor !== 1 && ingredientsOf(dish.id).length) {
+    const scaled = ingredientsOf(dish.id).map((i) => ({ ...i, quantity: i.quantity == null ? null : i.quantity * factor }));
+    (await ask(db.from('dish_ingredients').upsert(scaled).select())).forEach(putIngredient);
+  }
+  if (factor !== 1 || Object.keys(extra).length) {
+    putDish(await ask(db.from('dishes').update({ servings_base: wanted, ...extra }).eq('id', dish.id).select().single()));
+  }
+}
+
+// Passer un plat aux adultes ou aux enfants recalcule ses quantités pour eux.
+async function setAudience(dish, audience) {
+  if (!dish || audience === (dish.audience ?? 'tous')) return;
+  try {
+    await scaleDish(dish, groupPortions(audience), { audience });
+    toast(`Quantités recalculées pour ${quantityInput({ quantity: groupPortions(audience) })} portions`);
+  } catch (error) { failed(error); await refresh(); }
+  render();
+}
 
 // ---------- Utiliser une recette ----------
 const recipeText = (r) => [`Temps : ${duration(r.minutes)}`, ...r.etapes.map((e, i) => `${i + 1}. ${e}`),
@@ -79,7 +105,7 @@ async function createFromRecipe(r, place) {
 async function applyRecipe(dish, r) {
   try {
     const row = await ask(db.from('dishes').update({
-      servings_base: groupPortions(), recipe_text: dish.recipe_text || recipeText(r), recipe_url: dish.recipe_url || r.lien,
+      servings_base: groupPortions(dish.audience), recipe_text: dish.recipe_text || recipeText(r), recipe_url: dish.recipe_url || r.lien,
       tags: [...new Set([...dish.tags, ...recipeTags(r)])],
     }).eq('id', dish.id).select().single());
     putDish(row);
@@ -212,7 +238,7 @@ function ingredientSection(getDish) {
       addName.focus();
       try {
         // Premier ingrédient : les quantités sont comptées pour tout le groupe.
-        if (!ingredientsOf(dish.id).length) putDish(await ask(db.from('dishes').update({ servings_base: groupPortions() }).eq('id', dish.id).select().single()));
+        if (!ingredientsOf(dish.id).length) putDish(await ask(db.from('dishes').update({ servings_base: groupPortions(dish.audience) }).eq('id', dish.id).select().single()));
         putIngredient(await ask(db.from('dish_ingredients').insert({ dish_id: dish.id, name, quantity, unit, aisle: guessAisle(name) }).select().single()));
         render();
       } catch (error) {
@@ -227,13 +253,9 @@ function ingredientSection(getDish) {
     const dish = getDish();
     const wanted = parseQuantity(portions.value);
     if (!dish || !wanted || wanted > 500) { portions.value = quantityInput({ quantity: dish?.servings_base }); return toast('Indique un nombre de portions, par exemple 13.'); }
-    const factor = wanted / Number(dish.servings_base);
-    if (factor === 1) return;
+    if (wanted === Number(dish.servings_base)) return;
     try {
-      const scaled = ingredientsOf(dish.id).map((i) => ({ ...i, quantity: i.quantity == null ? null : i.quantity * factor }));
-      const saved = await ask(db.from('dish_ingredients').upsert(scaled).select());
-      putDish(await ask(db.from('dishes').update({ servings_base: wanted }).eq('id', dish.id).select().single()));
-      saved.forEach(putIngredient);
+      await scaleDish(dish, wanted);
       render();
     } catch (error) { failed(error); await refresh(); }
   });
@@ -322,7 +344,8 @@ function ingredientSection(getDish) {
       ...found.map((r) => recipeButton(r, () => { ideas.hidden = true; const d = getDish(); if (d) applyRecipe(d, r).then(() => { ideaName = null; render(); }); })));
     }
     if (document.activeElement !== portions) portions.value = quantityInput({ quantity: dish.servings_base });
-    portionHint.textContent = `(groupe : ${quantityInput({ quantity: groupPortions() })})`;
+    const who = AUDIENCES.find(([id]) => id === (dish.audience ?? 'tous'));
+    portionHint.textContent = `(${who[2]} : ${quantityInput({ quantity: groupPortions(who[0]) })})`;
     sync(list, ings.map(row));
     const n = selected().length;
     if (!buy.dataset.busy) buy.disabled = !n;

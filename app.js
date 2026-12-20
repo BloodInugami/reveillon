@@ -151,7 +151,7 @@ function showGate(code) {
   $('app').replaceChildren(h('div', { className: 'welcome' },
     h('div', { className: 'hero', 'aria-hidden': 'true' }, '🎉'), h('h1', {}, 'Bienvenue !'),
     h('p', { className: 'countdown' }, countdown()),
-    h('p', {}, 'Seize personnes, sept repas, un seul frigo. Ici, on s’organise pour que personne n’arrive avec la troisième bûche, du réveillon jusqu’au déjeuner du 3 janvier.'),
+    h('p', {}, 'Seize personnes, douze repas, un seul frigo. Ici, on s’organise pour que personne n’arrive avec la troisième bûche, du réveillon jusqu’au déjeuner du 3 janvier.'),
     h('ul', { className: 'card features' },
       feature('🛒', 'Les courses, en direct', 'Une seule liste pour tout le monde. Tu ajoutes, quelqu’un coche au supermarché, et tu le vois aussitôt.'),
       feature('🍲', 'Des plats et des recettes', '51 recettes prêtes à cuisiner. Un geste, et leurs ingrédients atterrissent dans les courses.'),
@@ -1021,6 +1021,7 @@ function openDish(dish) {
     category: h('select', { 'aria-label': 'Type de plat', 'data-focus': 'dish-edit-category' }),
     meal: h('select', { 'aria-label': 'Repas', 'data-focus': 'dish-edit-meal' }),
     cook: h('select', { 'aria-label': 'Qui cuisine ?', 'data-focus': 'dish-edit-cook' }),
+    audience: h('select', { 'aria-label': 'Pour qui ?', 'data-focus': 'dish-edit-audience' }),
     tags: field('input', 'tags', 'Étiquettes : sans gluten, noix…', { enterKeyHint: 'done' }),
     url: field('input', 'url', 'Lien de la recette', { inputMode: 'url', autocapitalize: 'none', enterKeyHint: 'done' }),
     text: field('textarea', 'text', 'Recette ou notes', { rows: 6 }),
@@ -1034,6 +1035,9 @@ function openDish(dish) {
   f.category.addEventListener('change', () => save({ category: f.category.value }));
   f.meal.addEventListener('change', () => save({ meal_id: f.meal.value || null }));
   f.cook.addEventListener('change', () => save({ cook_family_id: f.cook.value || null }));
+  f.audience.addEventListener('change', () => setAudience(current(), f.audience.value));
+  // La colonne « audience » n'existe qu'après le script sql/06_pour_qui.sql.
+  f.audience.hidden = !('audience' in dish);
   f.tags.addEventListener('change', () => save({ tags: [...new Set(f.tags.value.split(',').map((t) => t.trim()).filter(Boolean))] }));
   f.text.addEventListener('change', () => save({ recipe_text: f.text.value.trim() || null }));
   f.url.addEventListener('change', () => {
@@ -1047,7 +1051,7 @@ function openDish(dish) {
       if (e.key === 'Escape' || (e.key === 'Enter' && e.target.tagName === 'INPUT')) { e.preventDefault(); closeEditor(); render(); }
     },
   }, h('div', { className: 'editbox wide' }, f.name,
-    h('div', { className: 'fields' }, f.category, f.meal, f.cook, f.tags), ingredients.el, h('h3', {}, 'Recette'), f.text, f.url, info,
+    h('div', { className: 'fields' }, f.category, f.meal, f.cook, f.audience, f.tags), ingredients.el, h('h3', {}, 'Recette'), f.text, f.url, info,
     h('div', { className: 'row' },
       h('button', { className: 'link danger', onclick: () => removeDish(current()) }, 'Supprimer'),
       h('button', { className: 'link', onclick() { closeEditor(); render(); } }, 'Replier'))));
@@ -1060,6 +1064,7 @@ function openDish(dish) {
       if (idle(f.category)) setOptions(f.category, categoryOptions(), d.category);
       if (idle(f.meal)) setOptions(f.meal, mealOptions(), d.meal_id ?? '');
       if (idle(f.cook)) setOptions(f.cook, cookOptions(), d.cook_family_id ?? '');
+      if (idle(f.audience)) setOptions(f.audience, AUDIENCES.map(([v, t]) => option(v, t)), d.audience ?? 'tous');
       if (idle(f.tags)) f.tags.value = d.tags.join(', ');
       if (idle(f.url)) f.url.value = d.recipe_url ?? '';
       if (idle(f.text)) f.text.value = d.recipe_text ?? '';
@@ -1075,6 +1080,7 @@ function dishRow(dish, view) {
   const meal = state.meals.find((m) => m.id === dish.meal_id);
   const place = meal ? `${dayName(meal.date, { weekday: 'long' })} · ${mealName(meal)}` : 'À placer';
   const meta = [view === 'menus' ? capital(dish.category) : place,
+    { adultes: '🍷 Adultes', enfants: '🧒 Enfants' }[dish.audience],
     family(dish.cook_family_id) && `Cuisine : ${teamName(family(dish.cook_family_id))}`,
     ingredientsOf(dish.id).length ? `${ingredientsOf(dish.id).length} ingrédients` : 'ingrédients à compléter'].filter(Boolean).join(' · ');
   const toPlace = view === 'menus' && !dish.meal_id;
@@ -1305,7 +1311,8 @@ const FAQ = [
   ['Et si mon plat n’a pas de recette ici ?', 'Ajoute-le quand même, puis touche-le : tu peux saisir ses ingrédients à la main, et coller le lien de ta recette.'],
   ['Comment savoir qui achète quoi ?', 'Dans les Courses, touche un article et choisis une équipe ou une personne. Les filtres « Mon équipe » et « Moi » te montrent ta part.'],
   ['On risque d’acheter deux fois la même chose ?', 'Non : quand deux plats demandent des oignons, ils s’additionnent sur une seule ligne, qui indique de quels plats ils viennent. Coche un article dès qu’il est dans ton panier.'],
-  ['Combien de portions sont prévues ?', 'De quoi nourrir tout le groupe, enfants compris (ils comptent pour une part plus petite). Tu peux changer le nombre de portions dans chaque plat.'],
+  ['Combien de portions sont prévues ?', 'De quoi nourrir tout le groupe, enfants compris (ils comptent pour une part plus petite). Dans un plat, « Pour qui ? » le réserve aux adultes ou aux enfants, et les quantités suivent. Tu peux aussi changer le nombre de portions à la main.'],
+  ['Les enfants mangent autre chose ce soir ?', 'Ajoute deux plats au même repas, puis touche chacun d’eux : « Pour qui ? » passe l’un aux adultes et l’autre aux enfants. Les quantités et les courses se recalculent toutes seules.'],
   ['Je me suis trompé de prénom.', 'Onglet Équipes, puis « Changer », à côté de ton prénom.'],
   ['Et sans réseau, au supermarché ?', 'Dans les Courses, tu peux continuer à ajouter, cocher, modifier ou supprimer des articles : un bandeau rouge compte ce qui attend, et tout part dès que le réseau revient. Garde simplement la page ouverte. Les plats et les menus, eux, ont besoin d’internet.'],
   ['Comment marche Calzone mania ?', 'Touche le calzone pour en plier un, puis recrute des membres qui plient à ta place, même quand tu dors. Ton score s’ajoute à celui de ton équipe, et qui joue seul dans son équipe a un bonus de 1,5.'],
