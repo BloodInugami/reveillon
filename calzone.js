@@ -285,6 +285,13 @@ function news() { $('news').textContent = NEWS[newsIndex]; newsIndex = (newsInde
 
 // Ouvert seul, hors des onglets du site, le jeu propose un lien de retour.
 $('back').hidden = window.top !== window;
+// Bulle d'aide, affichée une seule fois (même mémoire que celles du site).
+const readTips = () => { try { return JSON.parse(localStorage.getItem('tips')) ?? []; } catch { return []; } };
+$('tip').hidden = readTips().includes('calzone');
+$('tip-ok').addEventListener('click', () => {
+  $('tip').hidden = true;
+  try { localStorage.setItem('tips', JSON.stringify([...readTips(), 'calzone'])); } catch { /* stockage indisponible */ }
+});
 news();
 tick();
 setInterval(tick, 200);

@@ -100,6 +100,19 @@ async function start() {
   }
 }
 
+const feature = (icon, title, text) => h('li', {}, h('span', { className: 'tour-icon', 'aria-hidden': 'true' }, icon), h('div', {}, h('strong', {}, title), h('br'), text));
+
+// Nombre de jours avant le 31 décembre, à l'heure du téléphone.
+function countdown(now = new Date()) {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const days = Math.round((new Date(2026, 11, 31) - today) / 86400000);
+  if (days > 1) return `J-${days} avant le réveillon`;
+  if (days === 1) return 'C’est demain ! 🥂';
+  if (days === 0) return 'C’est ce soir ! 🥂';
+  if (days >= -3) return 'Bonnes vacances ! 🎆';
+  return 'Merci pour ces vacances ! 🎆';
+}
+
 function showGate(code) {
   const input = h('input', { id: 'code', required: true, autocomplete: 'off', autocapitalize: 'none', spellcheck: false, value: code ?? '' });
   const error = h('p', { className: 'error', role: 'alert' });
@@ -130,7 +143,14 @@ function showGate(code) {
   $('tabs').hidden = true;
   $('app').replaceChildren(h('div', { className: 'welcome' },
     h('div', { className: 'hero', 'aria-hidden': 'true' }, '🎉'), h('h1', {}, 'Bienvenue !'),
-    h('p', {}, 'Ici, on prépare ensemble le réveillon et les vacances, du 31 décembre au 3 janvier.'), progress(1),
+    h('p', { className: 'countdown' }, countdown()),
+    h('p', {}, 'Ici, on prépare ensemble les vacances : apéro et dîner le 31, puis tous les repas jusqu’au déjeuner du 3 janvier.'),
+    h('ul', { className: 'card features' },
+      feature('🛒', 'Les courses, en direct', 'Une seule liste pour tout le groupe : on ajoute, on se répartit, on coche.'),
+      feature('🍲', 'Des plats et des recettes', '51 recettes véganes : leurs ingrédients partent dans les courses en un geste.'),
+      feature('📅', 'Les menus', 'Qui cuisine quoi, du soir du 31 au midi du 3.'),
+      feature('🥟', 'Calzone mania', 'Un petit jeu de calzones, avec le classement de tout le groupe. Que le meilleur plieur gagne !')),
+    progress(1) || '',
     h('p', { className: 'muted' }, code ? 'On vérifie ton invitation…' : 'Pour entrer, il te faut le code reçu avec le lien.'), form));
   if (code) form.requestSubmit();
 }
@@ -139,7 +159,7 @@ async function enter() {
   await load();
   subscribe();
   if (!state.recipes.length) {
-    try { state.recipes = await (await fetch('recettes.json?v=7')).json(); } catch (error) { console.error(error); }
+    try { state.recipes = await (await fetch('recettes.json?v=8')).json(); } catch (error) { console.error(error); }
   }
   if (!state.facts.length) {
     try {
@@ -248,7 +268,7 @@ function render() {
 let gameFrame = null;
 function showGame(open) {
   if (open && !gameFrame) {
-    gameFrame = h('iframe', { id: 'game', src: 'calzone.html?v=7', title: 'Calzone mania' });
+    gameFrame = h('iframe', { id: 'game', src: 'calzone.html?v=8', title: 'Calzone mania' });
     document.body.append(gameFrame);
   }
   if (gameFrame) gameFrame.hidden = !open;
@@ -382,20 +402,47 @@ function showInstall() {
       h('button', { className: 'btn', onclick: done }, 'Plus tard')));
 }
 
+const PREVIEWS = [
+  ['courses', 'Courses', 'Ajoute ce qu’il faut acheter, répartis-le entre les équipes et coche ce qui est pris. Tout le monde le voit aussitôt.'],
+  ['plats', 'Plats', 'Propose un plat : avec une recette, les ingrédients se remplissent tout seuls, puis partent dans les courses.'],
+  ['menus', 'Menus', 'Répartis les plats sur les repas, du soir du 31 au midi du 3.'],
+  ['equipes', 'Équipes', 'Le nom et l’animal de chaque équipe, le nombre de portions et le lien d’invitation.'],
+  ['calzone', 'Calzone mania', 'Plie des calzones, recrute une équipe de nonnas et grimpe dans le classement du groupe.'],
+];
 function showTour() {
   if (welcomeShown === 'tour') return;
-  const line = (icon, title, text) => h('li', {}, h('span', { className: 'tour-icon', 'aria-hidden': 'true' }, icon), h('div', {}, h('strong', {}, title), h('br'), text));
   welcomeStep('tour',
     h('div', { className: 'hero', 'aria-hidden': 'true' }, '🥳'), h('h1', {}, 'Tout est prêt !'), progress(stepCount()) || '',
-    h('p', {}, 'Voici ce que tu peux faire ici :'),
-    h('ul', { className: 'card tour' },
-      line('🛒', 'Courses', 'Ajoute ce qu’il faut acheter et coche ce qui est pris. Tout le monde le voit aussitôt.'),
-      line('🍲', 'Plats', 'Propose un plat : avec une recette, les ingrédients se remplissent tout seuls.'),
-      line('📅', 'Menus', 'Répartis les plats, du soir du 31 au midi du 3.'),
-      line('👥', 'Équipes', 'Retrouve qui est avec qui, et change de prénom si besoin.'),
-      line('🥟', 'Calzone mania', 'Un jeu parfaitement inutile, avec un classement.'),
-      line('🛟', 'Assistance', 'Un souci ? Ouvre un ticket.')),
+    h('p', {}, 'Fais glisser pour découvrir le site :'),
+    h('div', { className: 'previews', tabIndex: 0, 'aria-label': 'Aperçu des onglets' }, PREVIEWS.map(([file, title, text]) =>
+      h('figure', { className: 'card preview' },
+        h('img', { src: `images/apercu-${file}.webp`, alt: `Aperçu de l’onglet ${title}`, width: 375, height: 330, loading: 'lazy' }),
+        h('figcaption', {}, h('strong', {}, title), h('br'), text)))),
+    h('p', { className: 'small muted' }, 'Un souci ? L’onglet Assistance est là pour toi.'),
     h('button', { className: 'btn primary wide', onclick() { store.set('welcomeDone', true); welcomeShown = null; render(); scrollTo(0, 0); } }, 'C’est parti !'));
+}
+
+// ---------- Bulles d'aide, une fois par onglet ----------
+const TIPS = {
+  courses: 'Tape un article en haut, puis touche + : quantité, rayon et « qui s’en occupe » sont facultatifs. Touche un article pour le modifier, coche-le quand il est acheté.',
+  plats: 'Tape le nom d’un plat : une recette t’est proposée avec tous ses ingrédients. Ensuite, un bouton les envoie dans les courses.',
+  menus: 'Chaque repas a sa ligne « Ajouter un plat ». Touche un plat pour le changer de repas ou voir sa recette.',
+  groupe: 'Ici, tu changes le nom et l’animal de ton équipe, et tu invites quelqu’un avec le lien.',
+};
+const tipNodes = new Map();
+function tip(key) {
+  if (store.get('tips', []).includes(key)) return '';
+  if (!tipNodes.has(key)) {
+    const el = h('aside', { className: 'card tip', role: 'note' }, h('span', { 'aria-hidden': 'true' }, '💡'), h('p', {}, TIPS[key]),
+      h('button', {
+        className: 'link', onclick() {
+          store.set('tips', [...store.get('tips', []), key]);
+          el.remove();
+        },
+      }, 'Compris'));
+    tipNodes.set(key, el);
+  }
+  return tipNodes.get(key);
 }
 
 // ---------- Rayon deviné d'après le nom ----------
@@ -651,7 +698,7 @@ function renderShopping() {
     rows: new Map(), shownFact: null,
   };
   if (!shop.list.isConnected) {
-    $('app').replaceChildren(h('h1', {}, 'Courses'), shop.count, shop.bar.form, shop.chips, shop.list, shop.fact);
+    $('app').replaceChildren(h('h1', {}, 'Courses'), tip('courses'), shop.count, shop.bar.form, shop.chips, shop.list, shop.fact);
   }
   shop.bar.refreshAssign();
 
@@ -961,7 +1008,7 @@ function renderDishes() {
   const v = dishView;
   if (!v.list.isConnected) {
     if (!v.catalog && state.recipes.length) v.catalog = recipeCatalog();
-    $('app').replaceChildren(h('h1', {}, 'Plats'), v.form, v.list, v.catalog ?? '');
+    $('app').replaceChildren(h('h1', {}, 'Plats'), tip('plats'), v.form, v.list, v.catalog ?? '');
   }
   if (document.activeElement !== v.meal) setOptions(v.meal, mealOptions(), state.meals.some((m) => m.id === v.meal.value) ? v.meal.value : '');
   if (document.activeElement !== v.cook) setOptions(v.cook, cookOptions(), family(v.cook.value) ? v.cook.value : '');
@@ -984,7 +1031,7 @@ const menuView = { list: h('div'), days: new Map(), meals: new Map(), waiting: n
 function renderMenus() {
   const v = menuView;
   if (!v.list.isConnected) {
-    $('app').replaceChildren(h('h1', {}, 'Menus'),
+    $('app').replaceChildren(h('h1', {}, 'Menus'), tip('menus'),
       h('p', { className: 'muted' }, 'Ajoute un plat dans un repas, ou touche un plat pour le changer de repas.'), v.list);
   }
   const rows = placedDishes('menus');
@@ -1042,7 +1089,7 @@ function viewFact() {
 // ---------- Groupe ----------
 function viewGroup() {
   return [
-    h('h1', {}, 'Équipes'),
+    h('h1', {}, 'Équipes'), tip('groupe'),
     h('div', { className: 'card row' }, h('span', {}, 'Tu es ', h('strong', {}, me().name)),
       h('button', { className: 'link', onclick() { store.set('personId', null); state.tab = 'courses'; render(); } }, 'Changer')),
     h('label', { className: 'card' }, 'Un enfant compte pour', childSelect()),
@@ -1093,10 +1140,24 @@ async function shareInvite() {
 }
 
 // ---------- Assistance ----------
+const FAQ = [
+  ['Comment ajouter un plat avec ses ingrédients ?', 'Dans Plats ou dans un repas des Menus, tape le nom du plat et touche la recette proposée. Les ingrédients sont calculés pour tout le groupe. Touche ensuite « Ajouter aux courses ».'],
+  ['Et si mon plat n’a pas de recette ici ?', 'Ajoute-le quand même, puis touche-le : tu peux saisir ses ingrédients à la main, et coller le lien de ta recette.'],
+  ['Comment savoir qui achète quoi ?', 'Dans les Courses, touche un article et choisis une équipe ou une personne. Les filtres « Mon équipe » et « Moi » te montrent ta part.'],
+  ['On risque d’acheter deux fois la même chose ?', 'Non : quand deux plats demandent des oignons, ils s’additionnent sur une seule ligne, qui indique de quels plats ils viennent. Coche un article dès qu’il est dans ton panier.'],
+  ['Combien de portions sont prévues ?', 'Tout le groupe par défaut, un enfant comptant pour une demi-portion. Tu peux changer le nombre de portions dans chaque plat, et la part des enfants dans l’onglet Équipes.'],
+  ['Je me suis trompé de prénom.', 'Onglet Équipes, puis « Changer », à côté de ton prénom.'],
+  ['Comment inviter quelqu’un ?', 'Onglet Équipes, puis « Partager le lien d’invitation ». Le lien contient le code : envoie-le seulement au groupe.'],
+  ['Et sans réseau ?', 'Le site a besoin d’internet. Si la connexion saute, un bandeau rouge s’affiche et tout se remet à jour au retour du réseau.'],
+  ['Comment marche Calzone mania ?', 'Touche le calzone pour en plier un, puis recrute une équipe qui plie à ta place, même quand tu n’es pas là. Le classement compare ce que chacun a produit.'],
+];
 function viewHelp() {
   const t = state.ticket;
   return [
     h('h1', {}, 'Assistance'),
+    h('h2', {}, 'Questions fréquentes'),
+    h('div', { className: 'faq' }, FAQ.map(([q, a]) => h('details', { className: 'card' }, h('summary', {}, q), h('p', {}, a)))),
+    h('h2', {}, 'Toujours bloqué ?'),
     h('div', { className: 'card' },
       h('p', {}, 'Un souci avec le site ? Une question existentielle sur la raclette ? Notre service d’assistance te répond en un temps record.'),
       !t && h('button', {
