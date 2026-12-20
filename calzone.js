@@ -1,5 +1,5 @@
 'use strict';
-// L'Empire du calzone : petit jeu indépendant, sauvegardé uniquement sur le téléphone.
+// Calzone mania : petit jeu indépendant, sauvegardé uniquement sur le téléphone.
 
 const MAKERS = [
   ['rouleau', '🪵', 'Rouleau à pâtisserie', 'Il roule tout seul. Ne pose pas de questions.', 15, 0.1],
@@ -283,6 +283,8 @@ function tick() {
 let newsIndex = Math.floor(Math.random() * NEWS.length);
 function news() { $('news').textContent = NEWS[newsIndex]; newsIndex = (newsIndex + 1) % NEWS.length; }
 
+// Ouvert seul, hors des onglets du site, le jeu propose un lien de retour.
+$('back').hidden = window.top !== window;
 news();
 tick();
 setInterval(tick, 200);

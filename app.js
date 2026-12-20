@@ -2,14 +2,14 @@
 
 const AISLES = ['Fruits et légumes', 'Boulangerie', 'Frais', 'Épicerie salée', 'Épicerie sucrée',
   'Surgelés', 'Boissons', 'Hygiène et maison', 'Autre'];
-const UNITS = ['g', 'kg', 'ml', 'cl', 'l', 'pièce', 'paquet', 'boîte', 'bouteille', 'sachet', 'botte'];
+const UNITS = ['g', 'kg', 'ml', 'cl', 'l', 'pièce', 'paquet', 'boîte', 'bouteille', 'sachet', 'botte', 'gousse', 'cube', 'tranche'];
 const NO_PLURAL = ['g', 'kg', 'ml', 'cl', 'l'];
-const TABS = [['courses', '🛒', 'Courses'], ['plats', '🍲', 'Plats'], ['menus', '📅', 'Menus'], ['groupe', '👥', 'Groupe']];
+const TABS = [['courses', '🛒', 'Courses'], ['plats', '🍲', 'Plats'], ['menus', '📅', 'Menus'], ['groupe', '👥', 'Équipes'], ['jeu', '🥟', 'Calzone']];
 const FILTERS = [['all', 'Tout'], ['family', 'Ma famille'], ['me', 'Moi'], ['none', 'Non attribué'], ['todo', 'Reste à acheter']];
 
 const $ = (id) => document.getElementById(id);
 const db = supabase.createClient(CONFIG.url, CONFIG.key);
-const state = { families: [], people: [], items: [], meals: [], dishes: [], tab: 'courses', filter: 'all', facts: [], fact: null };
+const state = { families: [], people: [], items: [], meals: [], dishes: [], ingredients: [], links: [], settings: null, recipes: [], tab: 'courses', filter: 'all', facts: [], fact: null };
 let channel = null;
 
 // ---------- Petits outils ----------
@@ -113,6 +113,9 @@ function showGate() {
 async function enter() {
   await load();
   subscribe();
+  if (!state.recipes.length) {
+    try { state.recipes = await (await fetch('recettes.json?v=4')).json(); } catch (error) { console.error(error); }
+  }
   if (!state.facts.length) {
     try {
       state.facts = await (await fetch('funfacts.json')).json();
@@ -124,14 +127,17 @@ async function enter() {
 
 // ---------- Données et temps réel ----------
 async function load() {
-  const [families, people, items, meals, dishes] = await Promise.all([
+  const [families, people, items, meals, dishes, ingredients, links, settings] = await Promise.all([
     ask(db.from('families').select('*').order('sort_order')),
     ask(db.from('people').select('*')),
     ask(db.from('shopping_items').select('*')),
     ask(db.from('meals').select('*')),
     ask(db.from('dishes').select('*')),
+    ask(db.from('dish_ingredients').select('*')),
+    ask(db.from('shopping_item_dishes').select('*')),
+    ask(db.from('settings').select('*').maybeSingle()),
   ]);
-  Object.assign(state, { families, people, items, meals, dishes });
+  Object.assign(state, { families, people, items, meals, dishes, ingredients, links, settings });
 }
 async function refresh() {
   try { await load(); render(); } catch (error) { console.error(error); }
@@ -156,6 +162,16 @@ function subscribe() {
       if (p.eventType === 'DELETE') dropDish(p.old.id); else putDish(p.new);
       render();
     })
+    // Une recette ajoute une dizaine de lignes d'un coup : un seul affichage suffit.
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'dish_ingredients' }, (p) => {
+      if (p.eventType === 'DELETE') dropIngredient(p.old.id); else putIngredient(p.new);
+      renderSoon();
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'shopping_item_dishes' }, (p) => {
+      if (p.eventType === 'DELETE') dropLink(p.old); else putLink(p.new);
+      renderSoon();
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'settings' }, refresh)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'meals' }, refresh)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'families' }, refresh)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'people' }, refresh)
@@ -168,6 +184,9 @@ function subscribe() {
 }
 
 // ---------- Affichage ----------
+let renderTimer;
+function renderSoon() { clearTimeout(renderTimer); renderTimer = setTimeout(render, 60); }
+
 function render() {
   if (!me()) return showWho();
   const active = document.activeElement;
@@ -178,7 +197,7 @@ function render() {
   // Créés une seule fois : redessiner un bouton pendant qu'on le touche ferait perdre le clic.
   if (!$('tabs').children.length) {
     $('tabs').append(...TABS.map(([id, icon, label]) => h('button', {
-      'data-focus': `tab-${id}`,
+      'data-focus': `tab-${id}`, 'aria-label': id === 'jeu' ? 'Calzone mania, le jeu' : null,
       onclick() { closeEditor(); state.tab = id; render(); scrollTo(0, 0); },
     }, h('span', { 'aria-hidden': 'true' }, icon), label)));
   }
@@ -186,6 +205,8 @@ function render() {
     if (state.tab === id) $('tabs').children[i].setAttribute('aria-current', 'page');
     else $('tabs').children[i].removeAttribute('aria-current');
   });
+  showGame(state.tab === 'jeu');
+  if (state.tab === 'jeu') return;
   if (state.tab === 'courses') renderShopping();
   else if (state.tab === 'plats') renderDishes();
   else if (state.tab === 'menus') renderMenus();
@@ -195,10 +216,25 @@ function render() {
   }
 }
 
+// Le jeu est chargé à la première ouverture, puis continue de tourner en arrière-plan.
+let gameFrame = null;
+function showGame(open) {
+  if (open && !gameFrame) {
+    gameFrame = h('iframe', { id: 'game', src: 'calzone.html?v=4', title: 'Calzone mania' });
+    document.body.append(gameFrame);
+  }
+  if (gameFrame) gameFrame.hidden = !open;
+  $('app').hidden = open;
+}
+
 function showWho() {
+  // Le classement du jeu dépend du prénom : on recharge le jeu si on en change.
+  gameFrame?.remove();
+  gameFrame = null;
+  $('app').hidden = false;
   $('tabs').hidden = true;
   $('app').replaceChildren(h('h1', {}, 'Qui es-tu ?'),
-    h('p', { className: 'muted' }, 'Ton choix est gardé sur ce téléphone. Tu pourras le changer dans l’onglet Groupe.'),
+    h('p', { className: 'muted' }, 'Ton choix est gardé sur ce téléphone. Tu pourras le changer dans l’onglet Équipes.'),
     h('div', { className: 'stack' }, state.people.filter((p) => !p.is_child).sort(byName).map((p) =>
       h('button', { className: 'btn', onclick() { store.set('personId', p.id); render(); scrollTo(0, 0); } }, p.name))));
 }
@@ -403,13 +439,19 @@ function matches(item, filter) {
 }
 
 const quantityInput = (item) => (item?.quantity == null ? '' : String(item.quantity).replace('.', ','));
+function unitLabel({ quantity, unit }) {
+  return `${unit ?? ''}${unit && quantity >= 2 && UNITS.includes(unit) && !NO_PLURAL.includes(unit) ? 's' : ''}`;
+}
 function quantityText({ quantity, unit }) {
   if (quantity == null) return '';
   const n = Number(quantity).toLocaleString('fr-FR', { maximumFractionDigits: 2 });
   if (!unit) return `× ${n}`;
-  return `${n} ${unit}${quantity >= 2 && UNITS.includes(unit) && !NO_PLURAL.includes(unit) ? 's' : ''}`;
+  return `${n} ${unitLabel({ quantity, unit })}`;
 }
+const dishNames = (item) => state.links.filter((l) => l.item_id === item.id)
+  .map((l) => state.dishes.find((d) => d.id === l.dish_id)?.name).filter(Boolean).sort().join(', ');
 const itemInfo = (item) => [
+  dishNames(item) && `🍲 ${dishNames(item)}`,
   person(item.added_by) && `Ajouté par ${person(item.added_by).name}`,
   item.done && person(item.done_by) && `Coché par ${person(item.done_by).name}`,
 ].filter(Boolean).join(' · ');
@@ -491,8 +533,7 @@ function renderShopping() {
   sync(shop.list, nodes);
   if (shop.shownFact !== state.fact) {
     shop.shownFact = state.fact;
-    shop.fact.replaceChildren(viewFact(), h('a', { className: 'card game-link', href: 'calzone.html' },
-      h('strong', {}, '🥟 Pause calzone'), h('span', { className: 'small muted' }, 'Un petit jeu pour attendre que le four chauffe')));
+    shop.fact.replaceChildren(viewFact());
   }
 }
 
@@ -517,6 +558,7 @@ const toggle = (item) => patch(item, { done: !item.done, done_by: item.done ? nu
 async function remove(item) {
   editor = null;
   if (!item) return render();
+  const links = state.links.filter((l) => l.item_id === item.id);
   dropItem(item.id);
   render();
   try {
@@ -524,6 +566,7 @@ async function remove(item) {
     toast(`${item.name} : supprimé`, ['Annuler', async () => {
       try {
         putItem(await ask(db.from('shopping_items').insert(item).select().single()));
+        if (links.length) (await ask(db.from('shopping_item_dishes').upsert(links).select())).forEach(putLink);
         render();
       } catch (error) { failed(error); }
     }]);
@@ -578,6 +621,8 @@ async function patchDish(dish, change) {
 async function removeDish(dish) {
   editor = null;
   if (!dish) return render();
+  const ingredients = ingredientsOf(dish.id);
+  const links = state.links.filter((l) => l.dish_id === dish.id);
   dropDish(dish.id);
   render();
   try {
@@ -585,6 +630,9 @@ async function removeDish(dish) {
     toast(`${dish.name} : supprimé`, ['Annuler', async () => {
       try {
         putDish(await ask(db.from('dishes').insert(dish).select().single()));
+        if (ingredients.length) (await ask(db.from('dish_ingredients').upsert(ingredients).select())).forEach(putIngredient);
+        const kept = links.filter((l) => state.items.some((i) => i.id === l.item_id));
+        if (kept.length) (await ask(db.from('shopping_item_dishes').upsert(kept).select())).forEach(putLink);
         render();
       } catch (error) { failed(error); }
     }]);
@@ -599,7 +647,22 @@ async function removeDish(dish) {
 function dishForm(key, placeholder, extra, values) {
   const name = h('input', { 'aria-label': placeholder, placeholder, 'data-focus': `dish-${key}`, maxLength: 120, autocomplete: 'off', enterKeyHint: 'done' });
   const details = extra.length ? h('div', { className: 'fields', hidden: true }, extra) : null;
-  if (details) name.addEventListener('input', () => { details.hidden = !name.value.trim(); });
+  const ideas = h('div', { className: 'ideas', hidden: true });
+  const showIdeas = () => {
+    const text = name.value.trim();
+    if (details) details.hidden = !text;
+    const found = searchRecipes(text).slice(0, 4);
+    ideas.hidden = text.length < 2;
+    ideas.replaceChildren(h('p', { className: 'small muted' }, found.length
+      ? 'Recettes avec ingrédients. Touche pour ajouter :' : 'Pas de recette à ce nom : touche + puis saisis les ingrédients.'),
+    ...found.map((r) => recipeButton(r, () => {
+      const { category, ...place } = values();
+      name.value = '';
+      showIdeas();
+      createFromRecipe(r, place);
+    })));
+  };
+  name.addEventListener('input', showIdeas);
   return h('form', {
     noValidate: true,
     async onsubmit(e) {
@@ -608,14 +671,14 @@ function dishForm(key, placeholder, extra, values) {
       if (!text) return name.focus();
       const row = { name: text, ...values() };
       name.value = '';
-      if (details) details.hidden = true;
+      showIdeas();
       name.focus();
       try { await addDish(row); } catch (error) {
-        if (!name.value) { name.value = text; if (details) details.hidden = false; }
+        if (!name.value) { name.value = text; showIdeas(); }
         failed(error);
       }
     },
-  }, h('div', { className: 'addline' }, name, h('button', { className: 'btn primary', 'aria-label': 'Ajouter le plat' }, '+')), details ?? '');
+  }, h('div', { className: 'addline' }, name, h('button', { className: 'btn primary', 'aria-label': 'Ajouter le plat' }, '+')), details ?? '', ideas);
 }
 
 // Lien de recette : seuls http et https sont acceptés.
@@ -641,9 +704,10 @@ function openDish(dish) {
     cook: h('select', { 'aria-label': 'Qui cuisine ?', 'data-focus': 'dish-edit-cook' }),
     tags: field('input', 'tags', 'Étiquettes : sans gluten, noix…', { enterKeyHint: 'done' }),
     url: field('input', 'url', 'Lien de la recette', { inputMode: 'url', autocapitalize: 'none', enterKeyHint: 'done' }),
-    text: field('textarea', 'text', 'Recette ou notes', { rows: 3 }),
+    text: field('textarea', 'text', 'Recette ou notes', { rows: 6 }),
   };
   const info = h('p', { className: 'small muted' });
+  const ingredients = ingredientSection(current);
   f.name.addEventListener('change', () => {
     const name = f.name.value.trim();
     if (name) save({ name }); else f.name.value = current()?.name ?? '';
@@ -664,7 +728,7 @@ function openDish(dish) {
       if (e.key === 'Escape' || (e.key === 'Enter' && e.target.tagName === 'INPUT')) { e.preventDefault(); closeEditor(); render(); }
     },
   }, h('div', { className: 'editbox wide' }, f.name,
-    h('div', { className: 'fields' }, f.category, f.meal, f.cook, f.tags), f.url, f.text, info,
+    h('div', { className: 'fields' }, f.category, f.meal, f.cook, f.tags), ingredients.el, h('h3', {}, 'Recette'), f.text, f.url, info,
     h('div', { className: 'row' },
       h('button', { className: 'link danger', onclick: () => removeDish(current()) }, 'Supprimer'),
       h('button', { className: 'link', onclick() { closeEditor(); render(); } }, 'Replier'))));
@@ -672,6 +736,7 @@ function openDish(dish) {
     id, el, name: dish.name, category: dish.category, meal_id: dish.meal_id,
     fill(d) {
       const idle = (x) => document.activeElement !== x;
+      ingredients.fill(d);
       if (idle(f.name)) f.name.value = d.name;
       if (idle(f.category)) setOptions(f.category, categoryOptions(), d.category);
       if (idle(f.meal)) setOptions(f.meal, mealOptions(), d.meal_id ?? '');
@@ -691,7 +756,8 @@ function dishRow(dish, view) {
   const meal = state.meals.find((m) => m.id === dish.meal_id);
   const place = meal ? `${dayName(meal.date, { weekday: 'long' })} · ${mealName(meal)}` : 'À placer';
   const meta = [view === 'menus' ? capital(dish.category) : place,
-    family(dish.cook_family_id) && `Cuisine : ${family(dish.cook_family_id).name}`].filter(Boolean).join(' · ');
+    family(dish.cook_family_id) && `Cuisine : ${family(dish.cook_family_id).name}`,
+    ingredientsOf(dish.id).length ? `${ingredientsOf(dish.id).length} ingrédients` : 'ingrédients à compléter'].filter(Boolean).join(' · ');
   const toPlace = view === 'menus' && !dish.meal_id;
   const content = JSON.stringify([dish, meta, toPlace && sortedMeals()]);
   const kept = dishRows.get(`${view}:${dish.id}`);
@@ -734,7 +800,10 @@ function renderDishes() {
     dishView = { form, meal, cook, list: h('div'), sections: new Map() };
   }
   const v = dishView;
-  if (!v.list.isConnected) $('app').replaceChildren(h('h1', {}, 'Plats'), v.form, v.list);
+  if (!v.list.isConnected) {
+    if (!v.catalog && state.recipes.length) v.catalog = recipeCatalog();
+    $('app').replaceChildren(h('h1', {}, 'Plats'), v.form, v.list, v.catalog ?? '');
+  }
   if (document.activeElement !== v.meal) setOptions(v.meal, mealOptions(), state.meals.some((m) => m.id === v.meal.value) ? v.meal.value : '');
   if (document.activeElement !== v.cook) setOptions(v.cook, cookOptions(), family(v.cook.value) ? v.cook.value : '');
   const rows = placedDishes('plats');
@@ -814,9 +883,10 @@ function viewFact() {
 // ---------- Groupe ----------
 function viewGroup() {
   return [
-    h('h1', {}, 'Groupe'),
+    h('h1', {}, 'Équipes'),
     h('div', { className: 'card row' }, h('span', {}, 'Tu es ', h('strong', {}, me().name)),
       h('button', { className: 'link', onclick() { store.set('personId', null); state.tab = 'courses'; render(); } }, 'Changer')),
+    h('label', { className: 'card' }, 'Un enfant compte pour', childSelect()),
     h('p', { className: 'muted small' }, 'Touche un nom de famille pour le changer.'),
     ...state.families.map((f) => h('section', { className: 'card' },
       h('input', {
@@ -829,6 +899,22 @@ function viewGroup() {
         .sort((a, b) => a.is_child - b.is_child || byName(a, b))
         .map((p) => p.name + (p.is_child ? ' (enfant)' : '')).join(', ')))),
   ];
+}
+
+function childSelect() {
+  const select = h('select', {
+    'data-focus': 'child-portion',
+    async onchange() {
+      try {
+        await ask(db.from('settings').update({ child_portion: Number(select.value) }).eq('id', 1));
+        toast('Réglage enregistré pour les prochains plats');
+      } catch (error) { failed(error); }
+      await refresh();
+    },
+  });
+  setOptions(select, [['0', 'rien'], ['0.25', 'un quart de portion'], ['0.5', 'une demi-portion'], ['0.75', 'trois quarts de portion'], ['1', 'une portion entière']]
+    .map(([v, t]) => option(v, t)), String(Number(state.settings?.child_portion ?? 0.5)));
+  return select;
 }
 
 async function renameFamily(f, input) {

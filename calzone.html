@@ -5,16 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex">
   <meta name="color-scheme" content="light dark">
-  <title>L'Empire du calzone</title>
+  <title>Calzone mania</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥟</text></svg>">
-  <link rel="stylesheet" href="style.css?v=3">
-  <link rel="stylesheet" href="calzone.css?v=1">
-  <script src="calzone.js?v=1" defer></script>
+  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="calzone.css?v=2">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous" defer></script>
+  <script src="config.js?v=4" defer></script>
+  <script src="calzone.js?v=2" defer></script>
+  <script src="classement.js?v=2" defer></script>
 </head>
 <body>
   <main>
-    <a class="back" href="./">← Retour aux courses</a>
-    <h1>L'Empire du calzone</h1>
+    <a class="back" id="back" href="./" hidden>← Retour au site</a>
+    <h1>Calzone mania</h1>
     <p id="news" class="muted small"></p>
     <div class="score">
       <strong id="count">0</strong> <span id="unit">calzone</span>
@@ -43,6 +46,7 @@
       <p id="fold-text" class="small"></p>
       <button id="fold" class="btn" type="button">Replier l'univers</button>
     </section>
+    <section class="card"><h2>Classement du groupe</h2><ol id="ranking" class="ranking"></ol><p id="ranking-note" class="small muted"></p></section>
     <section><h2 id="trophies-title"></h2><div id="trophies" class="trophies"></div></section>
     <p class="center"><button id="reset" class="link danger" type="button">Tout recommencer à zéro</button></p>
     <p class="center small muted">La partie est gardée sur ce téléphone. L'équipe travaille même quand tu n'es pas là, à moitié vitesse, pendant 8 heures au plus.</p>

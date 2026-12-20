@@ -25,3 +25,8 @@ main { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
 .trophy { padding: .6rem .75rem; border: 1px dashed var(--line); border-radius: 12px; font-size: .85rem; color: var(--muted); }
 .trophy.won { border: 1px solid var(--accent); background: var(--soft); color: var(--text); }
 #makers { margin-bottom: 1.25rem; }
+
+.ranking { list-style: none; margin: 0; padding: 0; }
+.ranking li { display: grid; grid-template-columns: 2.2rem 1fr auto; gap: .5rem; padding: .55rem .5rem; border-radius: 10px; }
+.ranking li.me { background: var(--soft); font-weight: 700; }
+.ranking .score-text { font-variant-numeric: tabular-nums; }

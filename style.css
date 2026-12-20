@@ -109,4 +109,28 @@ textarea { display: block; width: 100%; padding: .6rem .75rem; border: 1px solid
 h2.day { font-size: 1.15rem; margin-top: 1.75rem; }
 h3 { font-size: 1rem; margin: 0 0 .6rem; }
 .meal .items.plain { margin-bottom: .75rem; border-radius: 12px; background: var(--bg); }
-.game-link { display: grid; gap: .15rem; color: inherit; text-decoration: none; }
+
+/* Recettes et ingrédients */
+.ideas { display: grid; gap: .4rem; margin-top: .5rem; }
+.ideas p { margin: .25rem 0 0; }
+.idea { width: 100%; padding: .55rem .9rem; border: 1px solid var(--field); border-radius: 12px; background: var(--card); text-align: left; }
+.idea .name { display: block; font-weight: 600; }
+.idea .meta { color: var(--muted); font-size: .85rem; }
+.addbar { max-height: calc(100dvh - 70px); overflow-y: auto; }
+.ingredient-box { margin: 1rem 0; }
+.ingredients { list-style: none; margin: .5rem 0; padding: 0; }
+.ingredients li { display: grid; grid-template-columns: minmax(0, 1fr) 4.2rem 3.4rem 40px; gap: .4rem; align-items: center; border: 0; }
+.ingredients label { display: flex; gap: .6rem; align-items: center; min-height: 48px; margin: 0; font-weight: 400; overflow-wrap: anywhere; }
+.ingredients label .small { display: block; }
+.ingredients input { min-height: 40px; margin: 0; padding: .3rem .4rem; text-align: right; }
+.ingredients input[type="checkbox"] { flex: none; width: 24px; height: 24px; min-height: 0; accent-color: var(--accent); }
+.ingredients .link { padding: 0; }
+.portions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.portions input { width: 4.5rem; margin: 0; text-align: center; }
+.btn.wide { width: 100%; margin-top: .75rem; }
+.catalog { margin-top: 1.5rem; }
+.catalog summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
+.catalog h3 { margin: .9rem 0 0; }
+.editing { scroll-margin-top: 85px; }
+#game { position: fixed; inset: 0 0 calc(64px + env(safe-area-inset-bottom)); width: 100%; height: calc(100dvh - 64px - env(safe-area-inset-bottom)); border: 0; background: var(--bg); }
+#tabs button { padding: 0 2px; min-width: 0; }
