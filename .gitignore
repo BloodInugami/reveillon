@@ -1,0 +1,4 @@
+# Prénoms, code d'accès et cahier des charges : jamais publiés sur GitHub
+prive/
+node_modules/
+.env*
