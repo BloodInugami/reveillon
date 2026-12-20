@@ -8,7 +8,7 @@ const TABS = [['courses', '🛒', 'Courses'], ['plats', '🍲', 'Plats'], ['menu
 const FILTERS = [['all', 'Tout'], ['family', 'Mon équipe'], ['me', 'Moi'], ['none', 'Non attribué'], ['todo', 'Reste à acheter']];
 
 const TOTEMS = [['renard', '🦊', 'Renard'], ['ours', '🐻', 'Ours'], ['hibou', '🦉', 'Chouette'], ['loup', '🐺', 'Loup'],
-  ['loutre', '🦦', 'Loutre'], ['herisson', '🦔', 'Hérisson'], ['poulpe', '🐙', 'Poulpe'], ['tardigrade', '🦠', 'Tardigrade'],
+  ['loutre', '🦦', 'Loutre'], ['herisson', '🦔', 'Hérisson'], ['poulpe', '🐙', 'Poulpe'], ['tardigrade', '', 'Tardigrade'],
   ['tortue', '🐢', 'Tortue'], ['manchot', '🐧', 'Manchot'], ['cerf', '🦌', 'Cerf'], ['lama', '🦙', 'Lama']];
 
 const $ = (id) => document.getElementById(id);
@@ -65,7 +65,12 @@ const family = (id) => state.families.find((f) => f.id === id);
 // « paresseux » a été remplacé par le tardigrade : une équipe qui l'avait choisi le garde sous ce nouveau nom.
 const totemId = (id) => (id === 'paresseux' ? 'tardigrade' : id);
 const totemOf = (f) => TOTEMS.find(([id]) => id === totemId(f?.totem));
-const teamName = (f) => (f ? `${totemOf(f) ? `${totemOf(f)[1]} ` : ''}${f.name}` : '');
+// Le tardigrade n'a pas d'emoji : il est dessiné. Dans un texte simple (menus déroulants, liste copiée), il n'apparaît pas.
+const TOTEM_IMAGES = { tardigrade: 'images/tardigrade.svg' };
+const teamName = (f) => (f ? `${totemOf(f)?.[1] ? `${totemOf(f)[1]} ` : ''}${f.name}` : '');
+const picture = (src) => h('img', { className: 'icon-img', src, alt: '' });
+const totemIcon = ([id, icon]) => (TOTEM_IMAGES[id] ? picture(TOTEM_IMAGES[id]) : icon);
+const teamLabel = (f) => (totemOf(f) ? [totemIcon(totemOf(f)), ' ', f.name] : f.name);
 const totemsReady = () => state.families.some((f) => 'totem' in f);
 const me = () => state.people.find((p) => p.id === store.get('personId') && !p.is_child);
 
@@ -151,7 +156,7 @@ function showGate(code) {
       feature('🛒', 'Les courses, en direct', 'Une seule liste pour tout le groupe : on ajoute, on se répartit, on coche.'),
       feature('🍲', 'Des plats et des recettes', '51 recettes, dont les ingrédients partent dans les courses en un geste.'),
       feature('📅', 'Les menus', 'Ce qu’on mange à chaque repas, du soir du 31 au midi du 3.'),
-      feature('🥟', 'Calzone mania', 'Un petit jeu de calzones, avec le classement de tout le groupe. Que le meilleur plieur gagne !')),
+      feature(picture('images/calzone.svg'), 'Calzone mania', 'Un petit jeu de calzones, avec le classement de tout le groupe. Que le meilleur plieur gagne !')),
     progress(1) || '',
     h('p', { className: 'muted' }, code ? 'On vérifie ton invitation…' : 'Pour entrer, il te faut le code reçu avec le lien.'), form));
   if (code) form.requestSubmit();
@@ -161,7 +166,7 @@ async function enter() {
   await load();
   subscribe();
   if (!state.recipes.length) {
-    try { state.recipes = await (await fetch('recettes.json?v=11')).json(); } catch (error) { console.error(error); }
+    try { state.recipes = await (await fetch('recettes.json?v=12')).json(); } catch (error) { console.error(error); }
   }
   if (!state.facts.length) {
     try {
@@ -311,7 +316,7 @@ function render() {
     $('tabs').append(...TABS.map(([id, icon, label]) => h('button', {
       'data-focus': `tab-${id}`, 'aria-label': id === 'jeu' ? 'Calzone mania, le jeu' : null,
       onclick() { closeEditor(); state.tab = id; render(); scrollTo(0, 0); },
-    }, h('span', { 'aria-hidden': 'true' }, icon), label)));
+    }, h('span', { 'aria-hidden': 'true' }, id === 'jeu' ? picture('images/calzone.svg') : icon), label)));
   }
   TABS.forEach(([id], i) => {
     if (state.tab === id) $('tabs').children[i].setAttribute('aria-current', 'page');
@@ -322,8 +327,8 @@ function render() {
   if (state.tab === 'courses') renderShopping();
   else if (state.tab === 'plats') renderDishes();
   else if (state.tab === 'menus') renderMenus();
-  else if (state.tab === 'aide') $('app').replaceChildren(...viewHelp());
-  else $('app').replaceChildren(...viewGroup());
+  else if (state.tab === 'aide') $('app').replaceChildren(...viewHelp().filter((x) => x != null && x !== false));
+  else $('app').replaceChildren(...viewGroup().filter((x) => x != null && x !== false));
   if (focused && !document.activeElement?.dataset?.focus) {
     document.querySelector(`[data-focus="${focused}"]`)?.focus({ preventScroll: true });
   }
@@ -333,7 +338,7 @@ function render() {
 let gameFrame = null;
 function showGame(open) {
   if (open && !gameFrame) {
-    gameFrame = h('iframe', { id: 'game', src: 'calzone.html?v=11', title: 'Calzone mania' });
+    gameFrame = h('iframe', { id: 'game', src: 'calzone.html?v=12', title: 'Calzone mania' });
     document.body.append(gameFrame);
   }
   if (gameFrame) gameFrame.hidden = !open;
@@ -370,7 +375,7 @@ function showWho() {
     h('div', { className: 'hero', 'aria-hidden': 'true' }, '👋'), h('h1', {}, 'Qui es-tu ?'), progress(2) || '',
     h('p', { className: 'muted' }, 'Choisis ton prénom. Ce téléphone s’en souviendra.'),
     state.families.filter((f) => state.people.some((p) => p.family_id === f.id && !p.is_child)).map((f) =>
-      h('section', { className: 'team-pick' }, h('h2', {}, teamName(f)),
+      h('section', { className: 'team-pick' }, h('h2', {}, teamLabel(f)),
         h('div', { className: 'stack' }, state.people.filter((p) => p.family_id === f.id && !p.is_child).sort(byName).map((p) =>
           h('button', { className: 'btn', onclick() { chosen = p.id; render(); } }, p.name))))));
 }
@@ -381,7 +386,7 @@ function totemPicker(teamId, current, onpick) {
   return h('div', { className: 'totems', role: 'group', 'aria-label': 'Animal-totem' }, TOTEMS.map(([id, icon, label]) => h('button', {
     type: 'button', className: 'totem', 'aria-pressed': String(totemId(current) === id), disabled: Boolean(takenBy(id)),
     title: takenBy(id) ? `Déjà pris par ${takenBy(id).name}` : label, onclick: () => onpick(id),
-  }, h('span', { className: 'totem-icon', 'aria-hidden': 'true' }, icon), label)));
+  }, h('span', { className: 'totem-icon', 'aria-hidden': 'true' }, totemIcon([id, icon])), label)));
 }
 async function saveTotem(f, totem) {
   if (f.id !== me()?.family_id) return false;
@@ -446,7 +451,7 @@ function showTeam(p) {
   error, button);
   welcomeStep(`team:${p.id}`,
     h('div', { className: 'hero', 'aria-hidden': 'true' }, '🤝'), h('h1', {}, `Bienvenue, ${p.name} !`), progress(3) || '',
-    h('p', {}, 'Tu fais partie de l’équipe ', h('strong', {}, teamName(team)), others.length ? `, avec ${list}.` : '. Pour l’instant, il n’y a que toi dedans !'),
+    h('p', {}, 'Tu fais partie de l’équipe ', h('strong', {}, teamLabel(team)), others.length ? `, avec ${list}.` : '. Pour l’instant, il n’y a que toi dedans !'),
     form,
     h('p', { className: 'center' }, h('button', { className: 'link', onclick() { chosen = null; render(); } }, `Je ne suis pas ${p.name}`)));
 }
@@ -1274,14 +1279,14 @@ function viewGroup() {
     h('p', { className: 'muted small' }, 'Tu peux changer le nom et l’animal de ton équipe. Ceux des autres équipes, c’est à elles de les choisir.'),
     ...[...state.families].sort((a, b) => (b.id === me().family_id) - (a.id === me().family_id)).map((f) => f.id !== me().family_id
       ? h('section', { className: 'card' },
-        h('h2', { className: 'team-title' }, teamName(f)),
+        h('h2', { className: 'team-title' }, teamLabel(f)),
         h('p', {}, membersText(f)))
       : h('section', { className: 'card mine' },
       h('p', { className: 'small muted' }, 'Ton équipe'),
       totemsReady() && h('button', {
         className: 'totem-current', 'aria-expanded': String(state.openTotem === f.id),
         onclick() { state.openTotem = state.openTotem === f.id ? null : f.id; render(); },
-      }, totemOf(f) ? `${totemOf(f)[1]} ${totemOf(f)[2]}` : 'Choisir un animal-totem', h('span', { className: 'small' }, ' · changer')),
+      }, totemOf(f) ? [totemIcon(totemOf(f)), ' ', totemOf(f)[2]] : 'Choisir un animal-totem', h('span', { className: 'small' }, ' · changer')),
       state.openTotem === f.id && totemPicker(f.id, f.totem, async (id) => { if (await saveTotem(f, id)) { state.openTotem = null; render(); } }),
       h('input', {
         className: 'family-name', 'aria-label': `Nom de l’équipe : ${f.name}`, maxLength: 60, autocomplete: 'off',

@@ -193,3 +193,6 @@ h3 { font-size: 1rem; margin: 0 0 .6rem; }
 .meal-line input { margin: 0; }
 .meal-add { display: grid; gap: .5rem; margin-top: .5rem; }
 .meal-add .row > select { flex: 1; min-width: 0; }
+.icon-img { display: inline-block; width: auto; height: 1.15em; vertical-align: -.2em; }
+#tabs .icon-img { height: 1.05em; vertical-align: -.1em; }
+.totem-icon .icon-img { height: 1.2em; vertical-align: -.25em; }
