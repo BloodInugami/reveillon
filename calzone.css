@@ -8,6 +8,8 @@ main { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
 #big { width: min(70vw, 260px); border: 0; background: none; padding: 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; }
 #big svg { display: block; width: 100%; filter: drop-shadow(0 6px 8px rgb(0 0 0 / .25)); transition: transform .08s; }
 #big:active svg { transform: scale(.94); }
+/* Les messages du jeu n’ont pas de bouton : ils laissent passer les touchers vers l’étoile dorée en dessous. */
+#toast { pointer-events: none; }
 #golden { position: absolute; width: 60px; height: 60px; border: 0; background: none; font-size: 2.4rem; padding: 0; }
 .plus { position: absolute; pointer-events: none; font-weight: 700; color: var(--accent); animation: up .8s ease-out forwards; }
 @keyframes up { to { transform: translateY(-60px); opacity: 0; } }
