@@ -167,6 +167,8 @@ function buyUpgrade(u) {
   draw();
 }
 
+// Coup de pouce discret donné par l'admin (code « paillettes ») : calzones dorés trois fois plus fréquents, jamais affiché.
+const goldenGap = (ms) => (awards.has('paillettes') ? ms / 3 : ms);
 let goldenAt = Date.now() + 45000;
 let goldenEnd = 0;
 function goldenTick(now) {
@@ -181,7 +183,7 @@ function goldenTick(now) {
 function hideGolden(now) {
   $('golden').hidden = true;
   goldenEnd = 0;
-  goldenAt = now + 60000 + Math.random() * 90000;
+  goldenAt = now + goldenGap(60000 + Math.random() * 90000);
 }
 $('golden').addEventListener('click', () => {
   hideGolden(Date.now());
