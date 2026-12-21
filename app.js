@@ -172,7 +172,7 @@ async function enter() {
   }
   if (!state.facts.length) {
     try {
-      state.facts = await (await fetch('funfacts.json')).json();
+      state.facts = await (await fetch('funfacts.json?v=2')).json();
       nextFact();
     } catch (error) { console.error(error); }
   }
@@ -340,7 +340,7 @@ function render() {
 let gameFrame = null;
 function showGame(open) {
   if (open && !gameFrame) {
-    gameFrame = h('iframe', { id: 'game', src: 'calzone.html?v=16', title: 'Calzone mania' });
+    gameFrame = h('iframe', { id: 'game', src: 'calzone.html?v=17', title: 'Calzone mania' });
     document.body.append(gameFrame);
   }
   if (gameFrame) gameFrame.hidden = !open;
@@ -1325,7 +1325,7 @@ function viewHelp() {
     pageTitle('aide', 'Assistance'),
     h('h2', {}, 'FAQ'),
     h('div', { className: 'faq' }, FAQ.map(([q, a]) => h('details', { className: 'card' }, h('summary', {}, q), h('p', {}, a)))),
-    h('h2', {}, 'Toujours bloqué ?'),
+    h('h2', {}, 'Besoin d’un coup de main ?'),
     h('div', { className: 'card' },
       h('p', {}, 'Un souci avec le site ? Une question existentielle sur les règles d’Unlock Orne ? Notre service d’assistance te répond en un temps record.'),
       !t && h('button', {

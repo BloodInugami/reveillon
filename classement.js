@@ -32,7 +32,7 @@
       return li;
     }));
     $('team-ranking-note').textContent = teams.length
-      ? 'Les scores des membres s’additionnent. Qui joue seul dans son équipe voit son score multiplié par 1,5.'
+      ? 'Les scores des membres s’additionnent. Qui joue en solo voit son score multiplié par 1,5.'
       : 'Aucune équipe n’a encore marqué. À vous de lancer les hostilités !';
   }
 

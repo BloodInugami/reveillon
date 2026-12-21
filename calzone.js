@@ -3,12 +3,12 @@
 
 const MAKERS = [
   ['rouleau', '🪵', 'Rouleau à pâtisserie', 'Il roule tout seul. Ne pose pas de questions.', 15, 0.1],
-  ['nonna', '👵', 'Nonna', 'Elle plie vite et te trouve trop maigre.', 100, 1],
+  ['nonna', '👵', 'Nonna', 'Elle plie vite et trouve que tu ne manges pas assez.', 100, 1],
   ['four', '🔥', 'Four à bois', '450 degrés, zéro patience.', 1100, 8],
   ['camion', '🚚', 'Calzone-truck', 'Garé en double file depuis 2019.', 12000, 47],
   ['pizzeria', '🍕', 'Pizzeria repentie', 'Elle a enfin compris qu’il fallait plier.', 130000, 260],
   ['usine', '🏭', 'Usine à plis', 'Le bruit est celui d’une pâte qu’on rabat.', 1.4e6, 1400],
-  ['vesuve', '🌋', 'Vésuve apprivoisé', 'Cuisson uniforme, voisins inquiets.', 2e7, 7800],
+  ['vesuve', '🌋', 'Vésuve apprivoisé', 'Cuisson uniforme, voisinage inquiet.', 2e7, 7800],
   ['station', '🛰️', 'Station orbitale', 'En apesanteur, la garniture est partout.', 3.3e8, 44000],
   ['trou', '🕳️', 'Trou noir fourré', 'Il replie l’espace-temps, avec des olives.', 5.1e9, 260000],
   ['multivers', '🌌', 'Multivers plié en deux', 'Quelque part, la pizza a gagné. Pas ici.', 7.5e10, 1.6e6],
