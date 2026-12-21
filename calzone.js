@@ -101,9 +101,7 @@ function adopt(saved) {
 const has = (id) => game.upgrades.includes(id);
 // Bonus permanents donnés par l'admin (table calzone_awards), en plus des plis d'or.
 const BONUSES = [['antitaxe', '✊', 'Anti-taxe rose', 'Le codeur est déconstruit', 1.2]];
-// Coup de pouce discret donné par l'admin (code « levain »), jamais affiché.
-const starBonus = () => (1 + game.stars * 0.05) * BONUSES.reduce((x, [id, , , , f]) => (awards.has(id) ? x * f : x), 1)
-  * (awards.has('levain') ? 1.3 : 1);
+const starBonus = () => (1 + game.stars * 0.05) * BONUSES.reduce((x, [id, , , , f]) => (awards.has(id) ? x * f : x), 1);
 const makerRate = (m) => m.rate * 2 ** TIERS.filter(([need]) => has(`${m.id}${need}`)).length * starBonus();
 const baseRate = () => MAKERS.reduce((sum, m) => sum + (game.owned[m.id] ?? 0) * makerRate(m), 0);
 const boost = () => (Date.now() < boostUntil ? 7 : 1);
@@ -167,8 +165,6 @@ function buyUpgrade(u) {
   draw();
 }
 
-// Coup de pouce discret donné par l'admin (code « paillettes ») : calzones dorés trois fois plus fréquents, jamais affiché.
-const goldenGap = (ms) => (awards.has('paillettes') ? ms / 3 : ms);
 let goldenAt = Date.now() + 45000;
 let goldenEnd = 0;
 function goldenTick(now) {
@@ -183,7 +179,7 @@ function goldenTick(now) {
 function hideGolden(now) {
   $('golden').hidden = true;
   goldenEnd = 0;
-  goldenAt = now + goldenGap(60000 + Math.random() * 90000);
+  goldenAt = now + 60000 + Math.random() * 90000;
 }
 $('golden').addEventListener('click', () => {
   hideGolden(Date.now());
