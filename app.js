@@ -1315,7 +1315,7 @@ function viewGroup() {
     h('div', { className: 'card row' }, h('span', {}, 'Tu es ', h('strong', {}, me().name)),
       h('button', { className: 'link', onclick() { store.set('personId', null); state.tab = 'courses'; render(); } }, 'Changer')),
     h('p', { className: 'muted small' }, 'Ton équipe, tu la renommes comme tu veux. Celles des autres, tu peux seulement les admirer.'),
-    ...[...state.families, ...(gameOnly() ? [family(me().family_id)] : [])].sort((a, b) => (b.id === me().family_id) - (a.id === me().family_id)).map((f) => f.id !== me().family_id
+    ...[...state.allFamilies].sort((a, b) => (b.id === me().family_id) - (a.id === me().family_id)).map((f) => f.id !== me().family_id
       ? h('section', { className: 'card' },
         h('h2', { className: 'team-title' }, teamLabel(f)),
         h('p', {}, membersText(f)))
