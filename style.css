@@ -179,6 +179,9 @@ h3 { font-size: 1rem; margin: 0 0 .6rem; }
 .preview { flex: 0 0 82%; margin: 0; padding: 0; overflow: hidden; scroll-snap-align: center; }
 .preview img { display: block; width: 100%; height: auto; border-bottom: 1px solid var(--line); }
 .preview figcaption { padding: .75rem 1rem 1rem; }
+.dots { display: flex; justify-content: center; gap: .4rem; margin: 0 0 .5rem; }
+.dots span { width: .5rem; height: .5rem; border-radius: 50%; background: var(--line); transition: background .2s; }
+.dots span.on { background: var(--accent); }
 .tip { display: grid; grid-template-columns: 1.6rem 1fr; gap: .1rem .5rem; align-items: start; background: var(--soft); border-color: transparent; }
 .tip p { margin: 0; }
 .tip .link { grid-column: 2; justify-self: end; min-height: 40px; }

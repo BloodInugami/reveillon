@@ -485,15 +485,30 @@ const PREVIEWS = [
 ];
 function showTour() {
   if (welcomeShown === 'tour') return;
+  // Le bouton reste bloqué tant que le carrousel n'a pas été parcouru jusqu'à la dernière page.
+  const go = h('button', { className: 'btn primary wide', disabled: true, onclick() { store.set('welcomeDone', true); welcomeShown = null; render(); scrollTo(0, 0); } }, 'Fais défiler jusqu’au bout');
+  const dots = h('p', { className: 'dots', 'aria-hidden': 'true' }, PREVIEWS.map(() => h('span')));
+  const slides = h('div', { className: 'previews', tabIndex: 0, 'aria-label': 'Aperçu des onglets' }, PREVIEWS.map(([file, title, text]) =>
+    h('figure', { className: 'card preview' },
+      h('img', { src: `images/apercu-${file}.webp`, alt: `Aperçu de l’onglet ${title}`, width: 375, height: 330, loading: 'lazy' }),
+      h('figcaption', {}, h('strong', {}, title), h('br'), text))));
+  function seen() {
+    const width = slides.scrollWidth - slides.clientWidth;
+    const page = width > 0 ? Math.round(slides.scrollLeft / width * (PREVIEWS.length - 1)) : PREVIEWS.length - 1;
+    [...dots.children].forEach((d, i) => d.classList.toggle('on', i === page));
+    if (go.disabled && (width <= 0 || slides.scrollLeft >= width - 8)) {
+      go.disabled = false;
+      go.textContent = 'C’est parti !';
+    }
+  }
+  slides.addEventListener('scroll', seen, { passive: true });
   welcomeStep('tour',
     h('div', { className: 'hero', 'aria-hidden': 'true' }, '🥳'), h('h1', {}, 'Tout est prêt !'), progress(stepCount()) || '',
     h('p', {}, 'Fais glisser pour découvrir le site :'),
-    h('div', { className: 'previews', tabIndex: 0, 'aria-label': 'Aperçu des onglets' }, PREVIEWS.map(([file, title, text]) =>
-      h('figure', { className: 'card preview' },
-        h('img', { src: `images/apercu-${file}.webp`, alt: `Aperçu de l’onglet ${title}`, width: 375, height: 330, loading: 'lazy' }),
-        h('figcaption', {}, h('strong', {}, title), h('br'), text)))),
+    slides, dots,
     h('p', { className: 'small muted' }, 'Un souci ? L’onglet Assistance est là pour toi.'),
-    h('button', { className: 'btn primary wide', onclick() { store.set('welcomeDone', true); welcomeShown = null; render(); scrollTo(0, 0); } }, 'C’est parti !'));
+    go);
+  requestAnimationFrame(seen);
 }
 
 // ---------- Bulles d'aide, une fois par onglet ----------
