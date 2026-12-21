@@ -1,5 +1,6 @@
 'use strict';
-// Calzone mania : petit jeu indépendant, sauvegardé uniquement sur le téléphone.
+// Calzone mania : petit jeu indépendant, sauvegardé sur l'appareil et, via classement.js, dans Supabase
+// pour que chaque personne retrouve sa partie sur n'importe quel appareil.
 
 const MAKERS = [
   ['rouleau', '🪵', 'Rouleau à pâtisserie', 'Il roule tout seul. Ne pose pas de questions.', 15, 0.1],
@@ -62,7 +63,9 @@ const NEWS = [
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'calzone';
-const fresh = () => ({ calzones: 0, total: 0, ever: 0, clicks: 0, golden: 0, folds: 0, stars: 0, slept: false, owned: {}, upgrades: [], trophies: [], at: Date.now() });
+// restartedAt : date du dernier « Tout recommencer » (0 si jamais), pour que la remise à zéro l'emporte
+// sur les parties plus avancées restées sur d'autres appareils.
+const fresh = () => ({ calzones: 0, total: 0, ever: 0, clicks: 0, golden: 0, folds: 0, stars: 0, slept: false, owned: {}, upgrades: [], trophies: [], restartedAt: 0, at: Date.now() });
 
 function read() {
   try {
@@ -77,6 +80,15 @@ let bulk = 1;
 let boostUntil = 0;
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(game)); } catch { /* stockage indisponible */ }
+}
+// Appelé par classement.js quand la partie enregistrée en ligne est plus avancée que celle de l'appareil.
+// La production pendant l'absence est ensuite comptée par tick(), à partir de l'heure de cette sauvegarde.
+function adopt(saved) {
+  game = { ...fresh(), ...saved };
+  boostUntil = 0;
+  tick();
+  save();
+  toast('Partie reprise là où tu l’avais laissée sur un autre appareil !');
 }
 
 // ---------- Calculs ----------
@@ -188,7 +200,7 @@ $('fold').addEventListener('click', () => {
 });
 $('reset').addEventListener('click', () => {
   if (!confirm('Effacer toute ta partie, trophées compris, et ton score du classement ? C’est définitif.')) return;
-  game = fresh();
+  game = { ...fresh(), restartedAt: Date.now() };
   boostUntil = 0;
   save();
   draw();

@@ -48,8 +48,9 @@
   }
 
   let busy = false;
-  async function update() {
-    if (busy || document.hidden) return;
+  // leaving : l'onglet vient d'être quitté, on envoie la partie une dernière fois.
+  async function update(leaving = false) {
+    if (busy || (document.hidden && !leaving)) return;
     busy = true;
     try {
       const { data: { session } } = await db.auth.getSession();
@@ -71,15 +72,20 @@
       if (read.error) throw read.error;
       let rows = read.data;
       const mine = rows.find((r) => r.person_id === personId);
-      // Un second téléphone moins avancé ne fait pas baisser le score, sauf si on vient de tout recommencer.
-      const restarted = localStorage.getItem('rankingReset') === '1';
-      if (people.has(personId) && ((restarted && mine) || (game.ever >= 1 && game.ever > (mine?.score ?? 0)))) {
-        const row = { person_id: personId, score: game.ever, folds: game.folds, trophies: game.trophies.length, updated_at: new Date().toISOString() };
+      // La partie en ligne est la plus avancée de cette personne, tous appareils confondus.
+      // Une remise à zéro plus récente l'emporte ; à date égale, celle qui a produit le plus de calzones.
+      // Un score sans sauvegarde (envoyé par l'ancienne version du site) compte aussi, pour ne jamais le faire baisser.
+      const online = { restartedAt: mine?.save?.restartedAt ?? 0, ever: Math.max(mine?.save?.ever ?? 0, mine?.score ?? 0) };
+      const local = { restartedAt: game.restartedAt ?? 0, ever: game.ever };
+      const ahead = (a, b) => a.restartedAt > b.restartedAt || (a.restartedAt === b.restartedAt && a.ever > b.ever);
+      if (mine?.save && ahead({ restartedAt: mine.save.restartedAt ?? 0, ever: mine.save.ever }, local)) adopt(mine.save);
+      else if (people.has(personId) && (game.ever >= 1 || mine) && ahead(local, online)) {
+        const row = { person_id: personId, score: game.ever, folds: game.folds, trophies: game.trophies.length, save: game, updated_at: new Date().toISOString() };
         const { error } = await db.from('calzone_scores').upsert(row);
         if (error) throw error;
         rows = [...rows.filter((r) => r !== mine), row];
       }
-      if (restarted) localStorage.removeItem('rankingReset');
+      localStorage.removeItem('rankingReset'); // reste de l'ancienne version
       rows = rows.filter((r) => r.score >= 1);
       show(rows);
       showTeams(rows);
@@ -89,9 +95,10 @@
       note(['42P01', 'PGRST205'].includes(error.code) ? 'Le classement arrive bientôt.' : 'Classement indisponible pour l’instant. Ta partie, elle, continue.');
     } finally { busy = false; }
   }
-  // Appelé par « Tout recommencer à zéro » : le score repart de zéro au classement aussi.
-  window.restartRanking = () => { localStorage.setItem('rankingReset', '1'); update(); };
+  // Appelé par « Tout recommencer à zéro » : la partie et le score repartent de zéro en ligne aussi,
+  // grâce à la date de remise à zéro qui l'emporte sur les autres appareils.
+  window.restartRanking = () => update();
   update();
   setInterval(update, 30000);
-  document.addEventListener('visibilitychange', update);
+  document.addEventListener('visibilitychange', () => update(document.hidden));
 })();
