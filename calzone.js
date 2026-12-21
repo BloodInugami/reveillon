@@ -62,14 +62,20 @@ const NEWS = [
 ];
 
 const $ = (id) => document.getElementById(id);
-const KEY = 'calzone';
+// Une sauvegarde par personne : sur un appareil partagé, changer de prénom ne donne pas la partie de l'autre.
+const me = (() => { try { return JSON.parse(localStorage.getItem('personId')); } catch { return null; } })();
+const KEY = me ? `calzone:${me}` : 'calzone';
 // restartedAt : date du dernier « Tout recommencer » (0 si jamais), pour que la remise à zéro l'emporte
 // sur les parties plus avancées restées sur d'autres appareils.
-const fresh = () => ({ calzones: 0, total: 0, ever: 0, clicks: 0, golden: 0, folds: 0, stars: 0, slept: false, owned: {}, upgrades: [], trophies: [], restartedAt: 0, at: Date.now() });
+// rev : numéro de la version en ligne dont cette partie est issue (voir classement.js).
+const fresh = () => ({ calzones: 0, total: 0, ever: 0, clicks: 0, golden: 0, folds: 0, stars: 0, slept: false, owned: {}, upgrades: [], trophies: [], restartedAt: 0, rev: 0, at: Date.now() });
 
 function read() {
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY));
+    let raw = localStorage.getItem(KEY);
+    // Ancienne sauvegarde commune à tout l'appareil : reprise une seule fois par la personne choisie.
+    if (raw === null && KEY !== 'calzone') { raw = localStorage.getItem('calzone'); localStorage.removeItem('calzone'); }
+    const saved = JSON.parse(raw);
     if (saved && Number.isFinite(saved.calzones)) return { ...fresh(), ...saved };
   } catch { /* sauvegarde absente ou illisible */ }
   return fresh();
@@ -95,7 +101,9 @@ function adopt(saved) {
 const has = (id) => game.upgrades.includes(id);
 // Bonus permanents donnés par l'admin (table calzone_awards), en plus des plis d'or.
 const BONUSES = [['antitaxe', '✊', 'Anti-taxe rose', 'Le codeur est déconstruit', 1.2]];
-const starBonus = () => (1 + game.stars * 0.05) * BONUSES.reduce((x, [id, , , , f]) => (awards.has(id) ? x * f : x), 1);
+// Coup de pouce discret donné par l'admin (code « levain »), jamais affiché.
+const starBonus = () => (1 + game.stars * 0.05) * BONUSES.reduce((x, [id, , , , f]) => (awards.has(id) ? x * f : x), 1)
+  * (awards.has('levain') ? 1.3 : 1);
 const makerRate = (m) => m.rate * 2 ** TIERS.filter(([need]) => has(`${m.id}${need}`)).length * starBonus();
 const baseRate = () => MAKERS.reduce((sum, m) => sum + (game.owned[m.id] ?? 0) * makerRate(m), 0);
 const boost = () => (Date.now() < boostUntil ? 7 : 1);

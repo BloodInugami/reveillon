@@ -48,6 +48,8 @@
   }
 
   let busy = false;
+  let sent = null; // état de la partie au dernier envoi, pour ne pas renvoyer une partie inchangée
+  const snapshot = () => JSON.stringify({ ...game, at: 0 });
   // leaving : l'onglet vient d'être quitté, on envoie la partie une dernière fois.
   async function update(leaving = false) {
     if (busy || (document.hidden && !leaving)) return;
@@ -72,17 +74,32 @@
       if (read.error) throw read.error;
       let rows = read.data;
       const mine = rows.find((r) => r.person_id === personId);
-      // La partie en ligne est la plus avancée de cette personne, tous appareils confondus.
-      // Une remise à zéro plus récente l'emporte ; à date égale, celle qui a produit le plus de calzones.
-      // Un score sans sauvegarde (envoyé par l'ancienne version du site) compte aussi, pour ne jamais le faire baisser.
-      const online = { restartedAt: mine?.save?.restartedAt ?? 0, ever: Math.max(mine?.save?.ever ?? 0, mine?.score ?? 0) };
-      const local = { restartedAt: game.restartedAt ?? 0, ever: game.ever };
-      const ahead = (a, b) => a.restartedAt > b.restartedAt || (a.restartedAt === b.restartedAt && a.ever > b.ever);
-      if (mine?.save && ahead({ restartedAt: mine.save.restartedAt ?? 0, ever: mine.save.ever }, local)) adopt(mine.save);
-      else if (people.has(personId) && (game.ever >= 1 || mine) && ahead(local, online)) {
+      const online = mine?.save;
+      // Chaque envoi porte un numéro (rev) qui augmente. Si la version en ligne est plus récente que celle
+      // dont part cet appareil, un autre appareil a joué entre-temps : on la reprend, même si cet appareil
+      // affiche plus de calzones (gagnés pendant son absence, sur une partie dépassée).
+      // Une remise à zéro plus récente l'emporte toujours. Les anciennes sauvegardes, sans numéro,
+      // se départagent au nombre de calzones produits.
+      let take = false;
+      if (online) {
+        const onlineReset = online.restartedAt ?? 0;
+        const localReset = game.restartedAt ?? 0;
+        if (onlineReset !== localReset) take = onlineReset > localReset;
+        else if (online.rev || game.rev) take = (online.rev ?? 0) > (game.rev ?? 0);
+        else take = online.ever > game.ever;
+      }
+      if (take) {
+        adopt(online);
+        sent = snapshot();
+      } else if (people.has(personId) && (game.ever >= 1 || mine) && snapshot() !== sent
+        // Un score sans sauvegarde (ancienne version du site) ne doit jamais baisser.
+        && (online || !mine || game.ever >= mine.score || game.restartedAt)) {
+        game.rev = Math.max(online?.rev ?? 0, game.rev ?? 0) + 1;
+        save();
         const row = { person_id: personId, score: game.ever, folds: game.folds, trophies: game.trophies.length, save: game, updated_at: new Date().toISOString() };
         const { error } = await db.from('calzone_scores').upsert(row);
         if (error) throw error;
+        sent = snapshot();
         rows = [...rows.filter((r) => r !== mine), row];
       }
       localStorage.removeItem('rankingReset'); // reste de l'ancienne version

@@ -27,7 +27,7 @@ let installPrompt = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; if (welcomeShown === 'install') { welcomeShown = null; render(); } });
 addEventListener('appinstalled', () => { store.set('installSeen', true); if (welcomeShown === 'install') { welcomeShown = null; render(); } });
 const db = supabase.createClient(CONFIG.url, CONFIG.key);
-const state = { families: [], people: [], items: [], meals: [], dishes: [], ingredients: [], links: [], settings: null, recipes: [], tab: 'courses', filter: 'all', facts: [], fact: null };
+const state = { families: [], people: [], allFamilies: [], allPeople: [], items: [], meals: [], dishes: [], ingredients: [], links: [], settings: null, recipes: [], tab: 'courses', filter: 'all', facts: [], fact: null };
 let channel = null;
 
 // ---------- Petits outils ----------
@@ -62,8 +62,8 @@ function toast(text, action) {
 }
 
 const byName = (a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' });
-const person = (id) => state.people.find((p) => p.id === id);
-const family = (id) => state.families.find((f) => f.id === id);
+const person = (id) => state.allPeople.find((p) => p.id === id);
+const family = (id) => state.allFamilies.find((f) => f.id === id);
 // « paresseux » a été remplacé par le tardigrade : une équipe qui l'avait choisi le garde sous ce nouveau nom.
 const totemId = (id) => (id === 'paresseux' ? 'tardigrade' : id);
 const totemOf = (f) => TOTEMS.find(([id]) => id === totemId(f?.totem));
@@ -74,7 +74,10 @@ const picture = (src) => h('img', { className: 'icon-img', src, alt: '' });
 const totemIcon = ([id, icon]) => (TOTEM_IMAGES[id] ? picture(TOTEM_IMAGES[id]) : icon);
 const teamLabel = (f) => (totemOf(f) ? [totemIcon(totemOf(f)), ' ', f.name] : f.name);
 const totemsReady = () => state.families.some((f) => 'totem' in f);
-const me = () => state.people.find((p) => p.id === store.get('personId') && !p.is_child);
+const me = () => state.allPeople.find((p) => p.id === store.get('personId') && !p.is_child);
+// Équipes « jeu seulement » (colonne game_only) : elles jouent à Calzone mania, sans courses, plats ni menus.
+const gameOnly = () => Boolean(family(me()?.family_id)?.game_only);
+const GAME_ONLY_TABS = ['jeu', 'groupe'];
 
 async function ask(query) {
   const { data, error } = await query;
@@ -191,7 +194,13 @@ async function load() {
     ask(db.from('shopping_item_dishes').select('*')),
     ask(db.from('settings').select('*').maybeSingle()),
   ]);
-  Object.assign(state, { families, people, items, meals, dishes, ingredients, links, settings });
+  // Les équipes « jeu seulement » ne comptent ni dans les portions, ni dans les courses, ni dans les équipes du site.
+  const playing = new Set(families.filter((f) => f.game_only).map((f) => f.id));
+  Object.assign(state, {
+    allFamilies: families, allPeople: people,
+    families: families.filter((f) => !playing.has(f.id)), people: people.filter((p) => !playing.has(p.family_id)),
+    items, meals, dishes, ingredients, links, settings,
+  });
   applyPending();
 }
 async function refresh() {
@@ -306,7 +315,8 @@ function renderSoon() { clearTimeout(renderTimer); renderTimer = setTimeout(rend
 
 function render() {
   if (!me()) return showWho();
-  if (!store.get('welcomeDone', false)) return installStep() && !store.get('installSeen', false) ? showInstall() : showTour();
+  if (gameOnly() && !GAME_ONLY_TABS.includes(state.tab)) state.tab = 'jeu';
+  if (!store.get('welcomeDone', false) && !gameOnly()) return installStep() && !store.get('installSeen', false) ? showInstall() : showTour();
   welcomeShown = null;
   const active = document.activeElement;
   // Ne pas effacer un nom de famille en cours de saisie.
@@ -321,6 +331,7 @@ function render() {
     }, h('span', { 'aria-hidden': 'true' }, id === 'jeu' ? picture('images/calzone.svg') : icon), label)));
   }
   TABS.forEach(([id], i) => {
+    $('tabs').children[i].hidden = gameOnly() && !GAME_ONLY_TABS.includes(id);
     if (state.tab === id) $('tabs').children[i].setAttribute('aria-current', 'page');
     else $('tabs').children[i].removeAttribute('aria-current');
   });
@@ -340,7 +351,7 @@ function render() {
 let gameFrame = null;
 function showGame(open) {
   if (open && !gameFrame) {
-    gameFrame = h('iframe', { id: 'game', src: 'calzone.html?v=21', title: 'Calzone mania' });
+    gameFrame = h('iframe', { id: 'game', src: 'calzone.html?v=22', title: 'Calzone mania' });
     document.body.append(gameFrame);
   }
   if (gameFrame) gameFrame.hidden = !open;
@@ -371,20 +382,20 @@ function showWho() {
   // Le classement du jeu dépend du prénom : on recharge le jeu si on en change.
   gameFrame?.remove();
   gameFrame = null;
-  const person_ = state.people.find((p) => p.id === chosen && !p.is_child);
+  const person_ = state.allPeople.find((p) => p.id === chosen && !p.is_child);
   if (person_) return showTeam(person_);
   welcomeStep('who',
     h('div', { className: 'hero', 'aria-hidden': 'true' }, '👋'), h('h1', {}, 'Qui es-tu ?'), progress(2) || '',
     h('p', { className: 'muted' }, 'Touche ton prénom, ton téléphone s’en souviendra.'),
-    state.families.filter((f) => state.people.some((p) => p.family_id === f.id && !p.is_child)).map((f) =>
+    state.allFamilies.filter((f) => state.allPeople.some((p) => p.family_id === f.id && !p.is_child)).map((f) =>
       h('section', { className: 'team-pick' }, h('h2', {}, teamLabel(f)),
-        h('div', { className: 'stack' }, state.people.filter((p) => p.family_id === f.id && !p.is_child).sort(byName).map((p) =>
+        h('div', { className: 'stack' }, state.allPeople.filter((p) => p.family_id === f.id && !p.is_child).sort(byName).map((p) =>
           h('button', { className: 'btn', onclick() { chosen = p.id; render(); } }, p.name))))));
 }
 
 // Choix de l'animal : ceux des autres équipes sont grisés.
 function totemPicker(teamId, current, onpick) {
-  const takenBy = (id) => state.families.find((f) => totemId(f.totem) === id && f.id !== teamId);
+  const takenBy = (id) => state.allFamilies.find((f) => totemId(f.totem) === id && f.id !== teamId);
   return h('div', { className: 'totems', role: 'group', 'aria-label': 'Animal-totem' }, TOTEMS.map(([id, icon, label]) => h('button', {
     type: 'button', className: 'totem', 'aria-pressed': String(totemId(current) === id), disabled: Boolean(takenBy(id)),
     title: takenBy(id) ? `Déjà pris par ${takenBy(id).name}` : label, onclick: () => onpick(id),
@@ -405,7 +416,7 @@ async function saveTotem(f, totem) {
 function showTeam(p) {
   if (welcomeShown === `team:${p.id}`) return;
   const team = family(p.family_id);
-  const others = state.people.filter((x) => x.family_id === p.family_id && x.id !== p.id && !x.is_child)
+  const others = state.allPeople.filter((x) => x.family_id === p.family_id && x.id !== p.id && !x.is_child)
     .sort(byName).map((x) => x.name);
   const list = new Intl.ListFormat('fr', { type: 'conjunction' }).format(others);
   const input = h('input', { id: 'team-name', maxLength: 60, autocomplete: 'off', enterKeyHint: 'done', value: team.name });
@@ -1304,7 +1315,7 @@ function viewGroup() {
     h('div', { className: 'card row' }, h('span', {}, 'Tu es ', h('strong', {}, me().name)),
       h('button', { className: 'link', onclick() { store.set('personId', null); state.tab = 'courses'; render(); } }, 'Changer')),
     h('p', { className: 'muted small' }, 'Ton équipe, tu la renommes comme tu veux. Celles des autres, tu peux seulement les admirer.'),
-    ...[...state.families].sort((a, b) => (b.id === me().family_id) - (a.id === me().family_id)).map((f) => f.id !== me().family_id
+    ...[...state.families, ...(gameOnly() ? [family(me().family_id)] : [])].sort((a, b) => (b.id === me().family_id) - (a.id === me().family_id)).map((f) => f.id !== me().family_id
       ? h('section', { className: 'card' },
         h('h2', { className: 'team-title' }, teamLabel(f)),
         h('p', {}, membersText(f)))
@@ -1325,7 +1336,7 @@ function viewGroup() {
   ];
 }
 // Les enfants restent comptés pour les portions, mais n'apparaissent pas dans les équipes.
-const membersText = (f) => state.people.filter((p) => p.family_id === f.id && !p.is_child)
+const membersText = (f) => state.allPeople.filter((p) => p.family_id === f.id && !p.is_child)
   .sort(byName).map((p) => p.name).join(', ');
 
 
