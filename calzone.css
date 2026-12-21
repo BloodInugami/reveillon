@@ -23,6 +23,7 @@ main { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
 .card h2 { margin-top: 0; }
 .trophies { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
 .trophy { padding: .6rem .75rem; border: 1px dashed var(--line); border-radius: 12px; font-size: .85rem; color: var(--muted); }
+.trophy .star { margin-right: .35rem; }
 .trophy.won { border: 1px solid var(--accent); background: var(--soft); color: var(--text); }
 #makers { margin-bottom: 1.25rem; }
 

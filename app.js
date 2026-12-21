@@ -5,6 +5,8 @@ const AISLES = ['Fruits et légumes', 'Boulangerie', 'Frais', 'Épicerie salée'
 const UNITS = ['g', 'kg', 'ml', 'cl', 'l', 'pièce', 'paquet', 'boîte', 'bouteille', 'sachet', 'botte', 'gousse', 'cube', 'tranche'];
 const NO_PLURAL = ['g', 'kg', 'ml', 'cl', 'l'];
 const TABS = [['courses', '🛒', 'Courses'], ['plats', '🍲', 'Plats'], ['menus', '📅', 'Menus'], ['groupe', '👥', 'Équipes'], ['jeu', '🥟', 'Calzone'], ['aide', '🛟', 'Assistance']];
+// Titre de page, précédé de l'emoji de son onglet.
+const pageTitle = (tab, text) => h('h1', {}, `${TABS.find(([id]) => id === tab)[1]} ${text}`);
 const FILTERS = [['all', 'Tout'], ['family', 'Mon équipe'], ['me', 'Moi'], ['none', 'Non attribué'], ['todo', 'Reste à acheter']];
 
 const TOTEMS = [['renard', '🦊', 'Renard'], ['ours', '🐻', 'Ours'], ['hibou', '🦉', 'Chouette'], ['loup', '🐺', 'Loup'],
@@ -338,7 +340,7 @@ function render() {
 let gameFrame = null;
 function showGame(open) {
   if (open && !gameFrame) {
-    gameFrame = h('iframe', { id: 'game', src: 'calzone.html?v=14', title: 'Calzone mania' });
+    gameFrame = h('iframe', { id: 'game', src: 'calzone.html?v=15', title: 'Calzone mania' });
     document.body.append(gameFrame);
   }
   if (gameFrame) gameFrame.hidden = !open;
@@ -496,10 +498,10 @@ function showTour() {
 
 // ---------- Bulles d'aide, une fois par onglet ----------
 const TIPS = {
-  courses: 'Saisis un article en haut, puis touche +. Quantité, rayon et « qui s’en occupe » sont en option. Touche un article pour le modifier, et coche-le dès qu’il est dans ton panier.',
-  plats: 'Saisis le nom d’un plat : si on a la recette, tous ses ingrédients arrivent avec. Un bouton les envoie ensuite dans les courses.',
-  menus: 'Chaque repas a sa ligne « Ajouter un plat ». Touche un plat pour le déplacer ou lire sa recette.',
-  groupe: 'Ici, tu renommes ton équipe et tu changes son animal. Les autres équipes ne peuvent pas y toucher.',
+  courses: 'Il manque quelque chose ? Écris-le en haut et touche +, c’est aussi simple que ça ! Tu peux préciser la quantité, le rayon ou qui s’en occupe, mais rien n’est obligatoire. Touche un article pour le modifier, et pense à le cocher une fois dans ton panier.',
+  plats: 'Écris le nom d’un plat qui te fait envie. Si on a sa recette, tous les ingrédients arrivent avec, déjà calculés pour tout le monde ! Il ne reste plus qu’à les envoyer dans les courses d’un seul bouton.',
+  menus: 'Pour chaque repas, la ligne « Ajouter un plat » t’attend. Tu as changé d’avis ? Touche un plat pour le changer de repas ou pour relire sa recette.',
+  groupe: 'C’est ici que ton équipe prend vie ! Trouve-lui un joli nom et l’animal qui vous ressemble. Pas d’inquiétude, les autres équipes ne peuvent pas y toucher.',
 };
 const tipNodes = new Map();
 function tip(key) {
@@ -511,7 +513,7 @@ function tip(key) {
           store.set('tips', [...store.get('tips', []), key]);
           el.remove();
         },
-      }, 'Compris'));
+      }, 'Compris !'));
     tipNodes.set(key, el);
   }
   return tipNodes.get(key);
@@ -778,7 +780,7 @@ function renderShopping() {
     exportButton: h('button', { className: 'link export', 'data-focus': 'export', onclick: exportList }, '📋 Copier la liste en texte'),
   };
   if (!shop.list.isConnected) {
-    $('app').replaceChildren(h('h1', {}, 'Courses'), tip('courses'), shop.count, shop.bar.form, shop.chips, shop.exportButton, shop.list, shop.fact);
+    $('app').replaceChildren(pageTitle('courses', 'Courses'), tip('courses'), shop.count, shop.bar.form, shop.chips, shop.exportButton, shop.list, shop.fact);
   }
   shop.bar.refreshAssign();
 
@@ -1127,7 +1129,7 @@ function renderDishes() {
   const v = dishView;
   if (!v.list.isConnected) {
     if (!v.catalog && state.recipes.length) v.catalog = recipeCatalog();
-    $('app').replaceChildren(h('h1', {}, 'Plats'), tip('plats'), v.form, v.list, v.catalog ?? '');
+    $('app').replaceChildren(pageTitle('plats', 'Plats'), tip('plats'), v.form, v.list, v.catalog ?? '');
   }
   if (document.activeElement !== v.meal) setOptions(v.meal, mealOptions(), state.meals.some((m) => m.id === v.meal.value) ? v.meal.value : '');
   if (document.activeElement !== v.cook) setOptions(v.cook, cookOptions(), family(v.cook.value) ? v.cook.value : '');
@@ -1217,7 +1219,7 @@ async function removeMeal(m) {
 function renderMenus() {
   const v = menuView;
   if (!v.list.isConnected) {
-    $('app').replaceChildren(h('h1', {}, 'Menus'), tip('menus'),
+    $('app').replaceChildren(pageTitle('menus', 'Menus'), tip('menus'),
       h('p', { className: 'muted' }, 'Ajoute un plat dans un repas, ou touche un plat pour le changer de repas.'), v.list);
   }
   const rows = placedDishes('menus');
@@ -1275,7 +1277,7 @@ function viewFact() {
 // ---------- Groupe ----------
 function viewGroup() {
   return [
-    h('h1', {}, 'Équipes'), tip('groupe'),
+    pageTitle('groupe', 'Équipes'), tip('groupe'),
     h('div', { className: 'card row' }, h('span', {}, 'Tu es ', h('strong', {}, me().name)),
       h('button', { className: 'link', onclick() { store.set('personId', null); state.tab = 'courses'; render(); } }, 'Changer')),
     h('p', { className: 'muted small' }, 'Ton équipe, tu la renommes comme tu veux. Celles des autres, tu peux seulement les admirer.'),
@@ -1307,25 +1309,25 @@ const membersText = (f) => state.people.filter((p) => p.family_id === f.id && !p
 
 // ---------- Assistance ----------
 const FAQ = [
-  ['Comment ajouter un plat avec ses ingrédients ?', 'Dans Plats ou dans un repas des Menus, saisis le nom du plat et touche la recette proposée. Les ingrédients sont calculés pour tout le groupe. Touche ensuite « Ajouter aux courses ».'],
-  ['Et si mon plat n’a pas de recette ici ?', 'Ajoute-le quand même, puis touche-le : tu peux saisir ses ingrédients à la main, et coller le lien de ta recette.'],
-  ['Comment savoir qui achète quoi ?', 'Dans les Courses, touche un article et choisis une équipe ou une personne. Les filtres « Mon équipe » et « Moi » te montrent ta part.'],
-  ['On risque d’acheter deux fois la même chose ?', 'Non : quand deux plats demandent des oignons, ils s’additionnent sur une seule ligne, qui indique de quels plats ils viennent. Coche un article dès qu’il est dans ton panier.'],
-  ['Combien de portions sont prévues ?', 'De quoi nourrir tout le groupe, enfants compris (ils comptent pour une part plus petite). Dans un plat, « Pour qui ? » le réserve aux adultes ou aux enfants, et les quantités suivent. Tu peux aussi changer le nombre de portions à la main.'],
-  ['Les enfants mangent autre chose ce soir ?', 'Ajoute deux plats au même repas, puis touche chacun d’eux : « Pour qui ? » passe l’un aux adultes et l’autre aux enfants. Les quantités et les courses se recalculent toutes seules.'],
-  ['Je me suis trompé de prénom.', 'Onglet Équipes, puis « Changer », à côté de ton prénom.'],
-  ['Et sans réseau, au supermarché ?', 'Dans les Courses, tu peux continuer à ajouter, cocher, modifier ou supprimer des articles : un bandeau rouge compte ce qui attend, et tout part dès que le réseau revient. Garde simplement la page ouverte. Les plats et les menus, eux, ont besoin d’internet.'],
-  ['Comment marche Calzone mania ?', 'Touche le calzone pour en plier un, puis recrute des membres qui plient à ta place, même quand tu dors. Ton score s’ajoute à celui de ton équipe, et qui joue seul dans son équipe a un bonus de 1,5.'],
+  ['Comment ajouter un plat avec ses ingrédients ?', 'Dans Plats, ou directement dans un repas des Menus, écris le nom du plat et touche la recette proposée. Les ingrédients sont déjà calculés pour tout le groupe ! Il ne te reste qu’à toucher « Ajouter aux courses ».'],
+  ['Et si mon plat n’a pas de recette ici ?', 'Aucun souci, ajoute-le quand même ! Touche-le ensuite pour noter ses ingrédients à la main, et colle le lien de ta recette si tu en as un.'],
+  ['Comment savoir qui achète quoi ?', 'Dans les Courses, touche un article et choisis une équipe ou une personne. Les filtres « Mon équipe » et « Moi » te montrent ensuite ce qui t’attend.'],
+  ['On risque d’acheter deux fois la même chose ?', 'Normalement non ! Si deux plats demandent des oignons, ils sont regroupés sur une seule ligne, qui indique de quels plats ils viennent. Pense juste à cocher chaque article dès qu’il est dans ton panier.'],
+  ['Combien de portions sont prévues ?', 'Assez pour nourrir tout le groupe, enfants compris (avec des parts plus petites pour eux). Dans un plat, « Pour qui ? » permet de le réserver aux adultes ou aux enfants, et les quantités suivent. Tu peux aussi changer le nombre de portions à la main.'],
+  ['Les enfants mangent autre chose ce soir ?', 'Bonne idée ! Ajoute deux plats au même repas, puis touche chacun d’eux et règle « Pour qui ? » sur les adultes pour l’un et sur les enfants pour l’autre. Les quantités et les courses se recalculent toutes seules.'],
+  ['Oups, ce n’est pas mon prénom !', 'Pas de panique : va dans l’onglet Équipes et touche « Changer » à côté de ton prénom.'],
+  ['Et sans réseau, au supermarché ?', 'Les Courses continuent de marcher sans réseau ! Tu peux ajouter, cocher, modifier ou supprimer des articles. Un bandeau rouge compte ce qui attend d’être envoyé, et tout part dès que le réseau revient. Garde simplement la page ouverte. Les plats et les menus, en revanche, ont besoin d’internet.'],
+  ['Comment marche Calzone mania ?', 'Touche le calzone pour en plier un, puis recrute des nonnas qui plient à ta place, même pendant que tu dors ! Ton score s’ajoute à celui de ton équipe. Et si tu joues en solo, tes points comptent une fois et demie.'],
 ];
 function viewHelp() {
   const t = state.ticket;
   return [
-    h('h1', {}, 'Assistance'),
+    pageTitle('aide', 'Assistance'),
     h('h2', {}, 'FAQ'),
     h('div', { className: 'faq' }, FAQ.map(([q, a]) => h('details', { className: 'card' }, h('summary', {}, q), h('p', {}, a)))),
     h('h2', {}, 'Toujours bloqué ?'),
     h('div', { className: 'card' },
-      h('p', {}, 'Un souci avec le site ? Une question existentielle sur la raclette ? Notre service d’assistance te répond en un temps record.'),
+      h('p', {}, 'Un souci avec le site ? Une question existentielle sur les règles d’Unlock Orne ? Notre service d’assistance te répond en un temps record.'),
       !t && h('button', {
         className: 'btn primary wide',
         onclick() {

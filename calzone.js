@@ -219,9 +219,13 @@ const makerButtons = MAKERS.map((m) => {
 const upgradeButtons = new Map();
 const trophyCards = TROPHIES.map(([, name, how]) => {
   const el = document.createElement('div');
+  const star = document.createElement('span');
+  star.className = 'star';
+  star.setAttribute('aria-hidden', 'true');
+  star.textContent = '☆';
   const title = document.createElement('strong');
   title.textContent = name;
-  el.append(title, document.createElement('br'), how);
+  el.append(star, title, document.createElement('br'), how);
   $('trophies').append(el);
   return el;
 });
@@ -265,7 +269,10 @@ function draw() {
   TROPHIES.forEach(([id, name, , test], i) => {
     if (!game.trophies.includes(id) && test(game)) { game.trophies.push(id); toast(`🏆 Trophée : ${name}`); }
     const cls = game.trophies.includes(id) ? 'trophy won' : 'trophy';
-    if (trophyCards[i].className !== cls) trophyCards[i].className = cls;
+    if (trophyCards[i].className !== cls) {
+      trophyCards[i].className = cls;
+      trophyCards[i].firstChild.textContent = cls === 'trophy won' ? '⭐' : '☆';
+    }
   });
   setText($('trophies-title'), `Trophées (${game.trophies.length} sur ${TROPHIES.length})`);
 }
