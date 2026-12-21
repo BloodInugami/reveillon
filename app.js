@@ -487,7 +487,13 @@ function showTour() {
   if (welcomeShown === 'tour') return;
   // Le bouton reste bloqué tant que le carrousel n'a pas été parcouru jusqu'à la dernière page.
   const go = h('button', { className: 'btn primary wide', disabled: true, onclick() { store.set('welcomeDone', true); welcomeShown = null; render(); scrollTo(0, 0); } }, 'Fais défiler jusqu’au bout');
-  const dots = h('p', { className: 'dots', 'aria-hidden': 'true' }, PREVIEWS.map(() => h('span')));
+  const dots = h('span', { className: 'dots', 'aria-hidden': 'true' }, PREVIEWS.map(() => h('span')));
+  const step = (dir) => {
+    const width = slides.firstChild.offsetWidth + parseFloat(getComputedStyle(slides).columnGap || 0);
+    slides.scrollBy({ left: dir * width, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+  const prev = h('button', { className: 'arrow', type: 'button', 'aria-label': 'Page précédente', onclick() { step(-1); } }, '‹');
+  const next = h('button', { className: 'arrow', type: 'button', 'aria-label': 'Page suivante', onclick() { step(1); } }, '›');
   const slides = h('div', { className: 'previews', tabIndex: 0, 'aria-label': 'Aperçu des onglets' }, PREVIEWS.map(([file, title, text]) =>
     h('figure', { className: 'card preview' },
       h('img', { src: `images/apercu-${file}.webp`, alt: `Aperçu de l’onglet ${title}`, width: 375, height: 330, loading: 'lazy' }),
@@ -496,6 +502,8 @@ function showTour() {
     const width = slides.scrollWidth - slides.clientWidth;
     const page = width > 0 ? Math.round(slides.scrollLeft / width * (PREVIEWS.length - 1)) : PREVIEWS.length - 1;
     [...dots.children].forEach((d, i) => d.classList.toggle('on', i === page));
+    prev.disabled = slides.scrollLeft <= 8;
+    next.disabled = width <= 0 || slides.scrollLeft >= width - 8;
     if (go.disabled && (width <= 0 || slides.scrollLeft >= width - 8)) {
       go.disabled = false;
       go.textContent = 'C’est parti !';
@@ -505,7 +513,7 @@ function showTour() {
   welcomeStep('tour',
     h('div', { className: 'hero', 'aria-hidden': 'true' }, '🥳'), h('h1', {}, 'Tout est prêt !'), progress(stepCount()) || '',
     h('p', {}, 'Fais glisser pour faire le tour du site !'),
-    slides, dots,
+    slides, h('div', { className: 'carousel-nav' }, prev, dots, next),
     h('p', { className: 'small muted' }, 'Un souci ? L’onglet Assistance est là pour toi.'),
     go);
   requestAnimationFrame(seen);
