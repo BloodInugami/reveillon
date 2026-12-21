@@ -65,6 +65,8 @@
         if (error) throw error;
         families = data;
       }
+      const given = await db.from('calzone_awards').select('trophy').eq('person_id', personId);
+      if (!given.error) awards = new Set(given.data.map((a) => a.trophy));
       const read = await db.from('calzone_scores').select('*');
       if (read.error) throw read.error;
       let rows = read.data;

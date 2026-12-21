@@ -29,6 +29,7 @@ const UPGRADES = [
 
 const TROPHIES = [
   ['premier', 'Premier pli', 'Plier un calzone', (g) => g.clicks >= 1],
+  ['42', '42', 'Le calzone, c’est la vie', (g) => g.ever >= 42],
   ['clic500', 'Tendinite', 'Plier 500 fois à la main', (g) => g.clicks >= 500],
   ['mille', 'Table de seize', '1 000 calzones', (g) => g.ever >= 1000],
   ['million', 'Traiteur', '1 million de calzones', (g) => g.ever >= 1e6],
@@ -40,6 +41,8 @@ const TROPHIES = [
   ['dore10', 'Chasse au trésor', 'Attraper 10 calzones dorés', (g) => g.golden >= 10],
   ['pli', 'Big Bang inversé', 'Replier l’univers', (g) => g.folds >= 1],
   ['dodo', 'Pâte qui dort', 'Revenir après une heure d’absence', (g) => g.slept],
+  // Donné à la main par l'admin dans Supabase (table calzone_awards), lu par classement.js.
+  ['prince', 'Fait du Prince', 'Corrompre l’admin avec succès', () => awards.has('prince')],
 ];
 
 const NEWS = [
@@ -69,6 +72,7 @@ function read() {
   return fresh();
 }
 let game = read();
+let awards = new Set(); // trophées donnés par l'admin, remplis par classement.js
 let bulk = 1;
 let boostUntil = 0;
 function save() {
