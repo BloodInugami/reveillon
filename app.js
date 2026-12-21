@@ -477,11 +477,11 @@ function showInstall() {
 }
 
 const PREVIEWS = [
-  ['courses', 'Courses', 'Note ce qui manque, répartis-le entre les équipes, coche au rayon. Tout le monde le voit dans la seconde.'],
-  ['plats', 'Plats', 'Propose un plat. Si on a sa recette, les ingrédients se calculent pour tout le groupe et filent dans les courses.'],
-  ['menus', 'Menus', 'Le programme des repas, du réveillon au déjeuner du 3.'],
-  ['equipes', 'Équipes', 'Le nom et l’animal-totem de chaque équipe. Choisis bien, tout le monde va le voir.'],
-  ['calzone', 'Calzone mania', 'Plie des calzones, recrute des nonnas et fais gagner ton équipe au classement.'],
+  ['courses', 'Courses', 'Une seule liste pour tout le monde ! Note ce qui manque, partage les achats entre équipes et coche au rayon : tout le monde le voit aussitôt.'],
+  ['plats', 'Plats', 'Propose ton plat préféré ! Si on a la recette, les ingrédients sont calculés pour tout le groupe et filent tout droit dans les courses.'],
+  ['menus', 'Menus', 'Tout le programme est ici, du réveillon jusqu’au déjeuner du 3.'],
+  ['equipes', 'Équipes', 'Chaque équipe a son nom et son animal-totem. Choisis-les bien, tout le monde va les voir !'],
+  ['calzone', 'Calzone mania', 'Plie des calzones, recrute des nonnas et hisse ton équipe en tête du classement. Que la meilleure gagne !'],
 ];
 function showTour() {
   if (welcomeShown === 'tour') return;
@@ -504,7 +504,7 @@ function showTour() {
   slides.addEventListener('scroll', seen, { passive: true });
   welcomeStep('tour',
     h('div', { className: 'hero', 'aria-hidden': 'true' }, '🥳'), h('h1', {}, 'Tout est prêt !'), progress(stepCount()) || '',
-    h('p', {}, 'Fais glisser pour découvrir le site :'),
+    h('p', {}, 'Fais glisser pour faire le tour du site !'),
     slides, dots,
     h('p', { className: 'small muted' }, 'Un souci ? L’onglet Assistance est là pour toi.'),
     go);
