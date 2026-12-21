@@ -93,7 +93,9 @@ function adopt(saved) {
 
 // ---------- Calculs ----------
 const has = (id) => game.upgrades.includes(id);
-const starBonus = () => 1 + game.stars * 0.05;
+// Bonus permanents donnés par l'admin (table calzone_awards), en plus des plis d'or.
+const BONUSES = [['antitaxe', '✊', 'Anti-taxe rose', 'Le codeur est déconstruit', 1.2]];
+const starBonus = () => (1 + game.stars * 0.05) * BONUSES.reduce((x, [id, , , , f]) => (awards.has(id) ? x * f : x), 1);
 const makerRate = (m) => m.rate * 2 ** TIERS.filter(([need]) => has(`${m.id}${need}`)).length * starBonus();
 const baseRate = () => MAKERS.reduce((sum, m) => sum + (game.owned[m.id] ?? 0) * makerRate(m), 0);
 const boost = () => (Date.now() < boostUntil ? 7 : 1);
@@ -227,6 +229,17 @@ function button(icon, name, text, onclick) {
 }
 const setReady = (el, ready) => { const v = String(!ready); if (el.getAttribute('aria-disabled') !== v) el.setAttribute('aria-disabled', v); };
 
+const bonusCards = BONUSES.map(([id, icon, name, text, f]) => {
+  const el = document.createElement('div');
+  el.className = 'maker';
+  el.dataset.id = id;
+  const part = (cls, content) => { const s = document.createElement('span'); s.className = cls; s.textContent = content; return s; };
+  const body = document.createElement('span');
+  body.append(part('info name', name), part('info small muted', text));
+  el.append(part('icon', icon), body, part('owned', `+${Math.round((f - 1) * 100)} %`));
+  $('bonus').append(el);
+  return el;
+});
 const makerButtons = MAKERS.map((m) => {
   const b = button(m.icon, m.name, m.joke, () => buyMaker(m));
   $('makers').append(b.el);
@@ -253,6 +266,9 @@ function draw() {
   setText($('rate'), `${fmt(rate * boost())} par seconde · ${fmt(clickPower() * boost())} par pli${game.stars ? ` · ${game.stars} pli${game.stars > 1 ? 's' : ''} d’or` : ''}`);
   setText($('boost'), boost() > 1 ? `Coup de feu × 7 : encore ${Math.ceil((boostUntil - Date.now()) / 1000)} s` : '');
   setText($('bulk'), bulk === 1 ? 'Acheter par 1' : 'Acheter par 10');
+
+  bonusCards.forEach((el) => { el.hidden = !awards.has(el.dataset.id); });
+  $('bonus-box').hidden = bonusCards.every((el) => el.hidden);
 
   MAKERS.forEach((m, i) => {
     const b = makerButtons[i];
