@@ -340,7 +340,7 @@ function render() {
 let gameFrame = null;
 function showGame(open) {
   if (open && !gameFrame) {
-    gameFrame = h('iframe', { id: 'game', src: 'calzone.html?v=18', title: 'Calzone mania' });
+    gameFrame = h('iframe', { id: 'game', src: 'calzone.html?v=19', title: 'Calzone mania' });
     document.body.append(gameFrame);
   }
   if (gameFrame) gameFrame.hidden = !open;
