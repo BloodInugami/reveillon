@@ -81,7 +81,10 @@
       // Une remise à zéro plus récente l'emporte toujours. Les anciennes sauvegardes, sans numéro,
       // se départagent au nombre de calzones produits.
       let take = false;
-      if (online) {
+      // Pause de Noël (voir PAUSE dans calzone.js) : une partie jouée pendant la pause par un ancien onglet
+      // est remplacée par celle en ligne, et rien de joué pendant la pause n'est envoyé.
+      if (online && playedDuringPause(game)) take = true;
+      else if (online) {
         const onlineReset = online.restartedAt ?? 0;
         const localReset = game.restartedAt ?? 0;
         if (onlineReset !== localReset) take = onlineReset > localReset;
@@ -91,7 +94,7 @@
       if (take) {
         adopt(online);
         sent = snapshot();
-      } else if (people.has(personId) && (game.ever >= 1 || mine) && snapshot() !== sent
+      } else if (!playedDuringPause(game) && people.has(personId) && (game.ever >= 1 || mine) && snapshot() !== sent
         // Un score sans sauvegarde (ancienne version du site) ne doit jamais baisser.
         && (online || !mine || game.ever >= mine.score || game.restartedAt)) {
         game.rev = Math.max(online?.rev ?? 0, game.rev ?? 0) + 1;
@@ -115,6 +118,7 @@
   // Appelé par « Tout recommencer à zéro » : la partie et le score repartent de zéro en ligne aussi,
   // grâce à la date de remise à zéro qui l'emporte sur les autres appareils.
   window.restartRanking = () => update();
+  window.updateRanking = () => update();
   update();
   setInterval(update, 30000);
   document.addEventListener('visibilitychange', () => update(document.hidden));

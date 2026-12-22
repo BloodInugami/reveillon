@@ -62,6 +62,16 @@ const NEWS = [
 ];
 
 const $ = (id) => document.getElementById(id);
+
+// Pause de Noël : à partir de « from », le jeu est remplacé par la page « Calzoneria fermée ».
+// Rien n'est produit ni envoyé, et le temps de la pause ne compte pas comme absence.
+// Pour rouvrir, mettre dans « to » l'heure de réouverture (to: null = fermé jusqu'à nouvel ordre).
+const PAUSE = { from: Date.parse('2026-12-22T23:00:00+01:00'), to: null };
+const isPaused = (t = Date.now()) => t >= PAUSE.from && (PAUSE.to === null || t < PAUSE.to);
+// Une partie sauvegardée pendant la pause vient d'un ancien onglet resté ouvert : elle ne compte pas.
+const playedDuringPause = (g) => g.at > PAUSE.from && (PAUSE.to === null || g.at < PAUSE.to);
+// Secondes de pause comprises entre deux instants (en millisecondes).
+const pausedSeconds = (a, b) => Math.max(0, Math.min(b, PAUSE.to ?? Infinity) - Math.max(a, PAUSE.from)) / 1000;
 // Une sauvegarde par personne : sur un appareil partagé, changer de prénom ne donne pas la partie de l'autre.
 const me = (() => { try { return JSON.parse(localStorage.getItem('personId')); } catch { return null; } })();
 const KEY = me ? `calzone:${me}` : 'calzone';
@@ -85,6 +95,7 @@ let awards = new Set(); // trophées donnés par l'admin, remplis par classement
 let bulk = 1;
 let boostUntil = 0;
 function save() {
+  if (playedDuringPause(game) && isPaused()) return;
   try { localStorage.setItem(KEY, JSON.stringify(game)); } catch { /* stockage indisponible */ }
 }
 // Appelé par classement.js quand la partie enregistrée en ligne est plus avancée que celle de l'appareil.
@@ -92,6 +103,7 @@ function save() {
 function adopt(saved) {
   game = { ...fresh(), ...saved };
   boostUntil = 0;
+  if (isPaused()) { save(); return; }
   tick();
   save();
   toast('Partie reprise là où tu l’avais laissée sur un autre appareil !');
@@ -319,7 +331,19 @@ function draw() {
 const AWAY = 30; // au-delà, on considère que le joueur était absent
 function tick() {
   const now = Date.now();
-  const seconds = Math.max(0, (now - game.at) / 1000);
+  if (isPaused(now)) {
+    if (!document.body.classList.contains('paused')) {
+      document.body.classList.add('paused');
+      $('closed').hidden = false;
+      $('golden').hidden = true;
+      save();
+      window.updateRanking?.(); // dernier envoi de la partie telle qu'à la fermeture
+    }
+    return;
+  }
+  document.body.classList.remove('paused');
+  $('closed').hidden = true;
+  const seconds = Math.max(0, (now - game.at) / 1000 - pausedSeconds(game.at, now));
   game.at = now;
   if (seconds > AWAY) {
     const gain = baseRate() * Math.min(seconds, 8 * 3600) * 0.5;

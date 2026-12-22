@@ -8,16 +8,36 @@
   <title>Calzone mania</title>
   <link rel="icon" href="images/calzone.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css?v=9">
-  <link rel="stylesheet" href="calzone.css?v=5">
+  <link rel="stylesheet" href="calzone.css?v=6">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous" defer></script>
   <script src="config.js?v=4" defer></script>
-  <script src="calzone.js?v=14" defer></script>
-  <script src="classement.js?v=8" defer></script>
+  <script src="calzone.js?v=15" defer></script>
+  <script src="classement.js?v=9" defer></script>
 </head>
 <body>
   <main>
     <a class="back" id="back" href="./" hidden>← Retour au site</a>
     <h1>🥟 Calzone mania</h1>
+    <section id="closed" class="closed" hidden>
+      <svg viewBox="0 0 260 215" role="img" aria-label="Un calzone qui dort, avec un bonnet de nuit">
+        <ellipse cx="120" cy="172" rx="112" ry="22" class="pillow"/>
+        <g transform="translate(20 60)">
+          <path d="M12 104 A88 92 0 0 1 188 104 Q100 124 12 104Z" fill="#e2a04a" stroke="#9c5a1c" stroke-width="5" stroke-linejoin="round"/>
+          <path d="M22 98 A78 80 0 0 1 178 98" fill="none" stroke="#f6cf8b" stroke-width="7" stroke-linecap="round" stroke-dasharray="3 15"/>
+          <path d="M62 72q10 9 20 0M118 72q10 9 20 0" fill="none" stroke="#5b2e0c" stroke-width="4.5" stroke-linecap="round"/>
+          <circle cx="60" cy="86" r="8" fill="#e86b5a" opacity=".45"/><circle cx="140" cy="86" r="8" fill="#e86b5a" opacity=".45"/>
+          <ellipse cx="100" cy="94" rx="5" ry="6" fill="#5b2e0c"/>
+          <path d="M60 24C80-8 140-34 182-14C166-4 150 10 142 24Z" fill="#c63d27" stroke="#8e2617" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M54 28Q100 4 148 24" fill="none" stroke="#fdf6ec" stroke-width="12" stroke-linecap="round"/>
+          <circle cx="186" cy="-12" r="10" fill="#fdf6ec"/>
+        </g>
+        <g class="zzz" font-weight="700" fill="currentColor"><text x="222" y="100" font-size="16">z</text><text x="236" y="76" font-size="22">z</text><text x="250" y="46" font-size="30">Z</text></g>
+      </svg>
+      <h2>Calzoneria fermée pour Noël !</h2>
+      <p>Les nonnas ont rangé leurs rouleaux, le four refroidit et le Vésuve fait la sieste. On rouvre très vite !</p>
+      <p>Ta partie est bien au chaud : tu retrouveras tes calzones, ton équipe et tes trophées exactement là où tu les as laissés.</p>
+      <p><strong>Joyeux Noël !</strong></p>
+    </section>
     <aside id="tip" class="card tip" role="note" hidden><span aria-hidden="true">💡</span><p>Touche le calzone pour en plier un. Recrute ensuite des membres qui plient à ta place, même quand tu dors. Chaque calzone compte pour ton équipe : les classements sont en bas.</p><button id="tip-ok" class="link" type="button">Compris !</button></aside>
     <p id="news" class="muted small"></p>
     <div class="score">

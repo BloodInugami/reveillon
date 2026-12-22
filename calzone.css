@@ -35,3 +35,15 @@ main { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
 .ranking .score-text { font-variant-numeric: tabular-nums; }
 html, body { touch-action: manipulation; }
 #big, #big * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* Pause de Noël : seule la page « fermée » reste visible (voir PAUSE dans calzone.js). */
+body.paused main > :not(.back, h1, #closed) { display: none; }
+.closed { text-align: center; padding: 1rem 0 2rem; }
+.closed svg { display: block; width: min(80vw, 320px); margin: 0 auto 1rem; overflow: visible; color: var(--muted); }
+.closed .pillow { fill: #dfe7f2; stroke: #a9b6c9; stroke-width: 3; }
+.closed h2 { font-size: 1.5rem; margin: .5rem 0 1rem; }
+.closed p { max-width: 32rem; margin: 0 auto .8rem; }
+.zzz text { animation: zzz 3s ease-in-out infinite; }
+.zzz text:nth-child(2) { animation-delay: .5s; }
+.zzz text:nth-child(3) { animation-delay: 1s; }
+@keyframes zzz { 50% { transform: translateY(-6px); opacity: .5; } }
+@media (prefers-reduced-motion: reduce) { .zzz text { animation: none; } }
